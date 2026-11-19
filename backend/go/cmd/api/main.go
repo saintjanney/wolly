@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"github.com/saintjanney/wolly/backend/go/internal/accounts"
 	"github.com/saintjanney/wolly/backend/go/internal/app"
 	"github.com/saintjanney/wolly/backend/go/internal/platform/config"
 	"log/slog"
@@ -21,7 +22,13 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	server := &http.Server{Addr: cfg.Address, Handler: app.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
+	accountService, closeAccounts, err := accounts.FromEnvironment(ctx)
+	if err != nil {
+		slog.Error("account service startup failed", "error", err)
+		os.Exit(1)
+	}
+	defer closeAccounts()
+	server := &http.Server{Addr: cfg.Address, Handler: app.HandlerWithAccounts(accountService, os.Getenv("WOLLY_DEV_EMAIL_OUTBOX") == ""), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
 	done := make(chan error, 1)
 	go func() { slog.Info("api listening", "address", cfg.Address); done <- server.ListenAndServe() }()
 	select {

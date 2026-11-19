@@ -2,6 +2,7 @@
 package app
 
 import (
+	"github.com/saintjanney/wolly/backend/go/internal/accounts"
 	"github.com/saintjanney/wolly/backend/go/internal/platform/httpapi"
 	"net/http"
 )
@@ -15,16 +16,20 @@ type Capabilities struct {
 	Modules         []Capability `json:"modules"`
 }
 
-func Handler() http.Handler {
+func Handler() http.Handler { return HandlerWithAccounts(nil, true) }
+func HandlerWithAccounts(service *accounts.Service, secureCookies bool) http.Handler {
 	mux := http.NewServeMux()
+	if service != nil {
+		accounts.Mount(mux, service, secureCookies)
+	}
 	mux.HandleFunc("GET /api/v1/health/live", func(w http.ResponseWriter, r *http.Request) {
 		httpapi.JSON(w, http.StatusOK, map[string]any{"data": map[string]string{"status": "live"}})
 	})
 	mux.HandleFunc("GET /api/v1/health/ready", func(w http.ResponseWriter, r *http.Request) {
-		httpapi.Error(w, http.StatusServiceUnavailable, "not_ready", "Persistence, identity and jobs are not implemented; business traffic is disabled.")
+		httpapi.Error(w, http.StatusServiceUnavailable, "not_ready", "Full product readiness is unavailable. Account registration is independently configured; other product capabilities remain disabled.")
 	})
 	mux.HandleFunc("GET /api/v1/capabilities", func(w http.ResponseWriter, r *http.Request) {
-		modules := []Capability{}
+		modules := []Capability{{ID: "account_registration", Enabled: service != nil}}
 		for _, id := range []string{"accounts", "profiles", "catalog", "rights", "publishing", "media", "reading", "commerce", "subscriptions", "channels", "engagement", "notifications", "finance", "operations"} {
 			modules = append(modules, Capability{ID: id, Enabled: false})
 		}

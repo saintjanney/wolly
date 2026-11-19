@@ -4,6 +4,7 @@ node_modules/
 .pnp.js
 
 # Build outputs (JS apps)
+.next-dev/
 .next/
 out/
 dist/
@@ -48,3 +49,6 @@ backend/go/bin/
 coverage/
 *.test
 # Local environment files remain ignored, with only examples committed.
+
+# Private local email delivery and development data
+.local/

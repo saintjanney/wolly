@@ -1,5 +1,7 @@
 # Wolly assessment and Go backend rebuild
 
+Account creation is now implemented as a PostgreSQL-backed email-OTP slice. See [setup, flow and limits](../development/ACCOUNT_CREATION.md). It creates reader identity with creator access off; it does not complete all authentication/product milestones.
+
 Prepared 30 October 2026 from `main`, commit `236c8fd`. This is a source-based assessment and implementation outline. **A Go API/worker integration scaffold now exists; business persistence, authentication and roadmap features remain unimplemented. No production state was inspected.**
 
 This follows the structure of the sibling Ripple assessment in `../Ripple/docs/rebuild/`. The target is a Go-owned backend without Firebase runtime dependencies. That is a proposed direction based on the Ripple precedent, not a change already made. Keep Flutter for the reader and Next.js/React for the existing web surfaces; replace their data and authentication integrations progressively.

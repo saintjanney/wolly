@@ -72,6 +72,10 @@ Lifetime checkout freezes an offer version; subscription checkout freezes packag
 - Binary PDF/EPUB/asset responses are not JSON. Authorized download-link DTOs contain format, release ID and expiry; owner preview streams `application/pdf`, replacing base64 transport.
 - All private reads/writes require session or mobile token. Browser mutations also require CSRF/origin protection. Provider callbacks use their signature policy instead of browser sessions. Permission checks occur inside domain commands as well as at the HTTP boundary.
 
+The implemented registration contract now lives in OpenAPI: `/auth/registrations`, `/auth/email-verifications`, `/auth/email-resends`, `/auth/email-challenges`, `/auth/session`, `/auth/logout`. Initial authentication is passwordless email OTP as requested; password/reset routes below are legacy planning requirements, not implemented endpoints or signup prerequisites.
+
+The storefront Web Reader UI now lives at `/reader`, with its Store at `/reader/store`. Registration/sign-in redirect verified customer sessions there. These are frontend routes over the implemented session API; they do not implement or enable the proposed catalog, library, content-access or checkout endpoints below. See [Web Reader foundation](../development/WEB_READER.md).
+
 ## Identity, profiles and reference data — B1–B3
 
 | Routes | Actor/purpose | Coverage |

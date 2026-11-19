@@ -24,6 +24,9 @@ func TestImplementedOperationsAgreeWithOpenAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	for path, op := range spec.Paths {
+		if len(op.Get.Responses) == 0 {
+			continue
+		}
 		w := httptest.NewRecorder()
 		Handler().ServeHTTP(w, httptest.NewRequest("GET", "/api/v1"+path, nil))
 		if _, ok := op.Get.Responses[strconv.Itoa(w.Code)]; !ok {

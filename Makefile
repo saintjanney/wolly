@@ -1,7 +1,9 @@
-.PHONY: api worker test check build dev smoke infra-up infra-down
+.PHONY: api worker migrate test check build dev smoke infra-up infra-down
 export GOCACHE ?= /tmp/wolly-go-cache
 api:
 	cd backend/go && go run ./cmd/api
+migrate:
+	cd backend/go && go run ./cmd/migrate
 worker:
 	cd backend/go && go run ./cmd/worker
 test:

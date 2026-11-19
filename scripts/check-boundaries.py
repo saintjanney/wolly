@@ -18,7 +18,7 @@ while pos<len(raw):
         if '/domain' in pkg['ImportPath'] and other=='platform':errors.append(f"domain imports infrastructure: {pkg['ImportPath']}")
 for base in ['apps','packages','services','backend']:
     for p in (root/base).rglob('*'):
-        if not p.is_file() or any(x in p.parts for x in ['node_modules','.next','.dart_tool','build','.git']):continue
+        if not p.is_file() or any(x in p.parts for x in ['node_modules','.next','.next-dev','.dart_tool','build','.git']):continue
         if p.suffix not in ['.ts','.tsx','.js','.mjs','.dart','.go','.json','.yaml','.gradle']:continue
         text=p.read_text(errors='replace')
         if re.search(r"(?:from\s+|import\s+|require\()\s*['\"](?:firebase(?:[-/][^'\"]*)?|cloud_firestore|package:firebase[^'\"]*|package:cloud_firestore[^'\"]*)['\"]",text) or re.search(r'"firebase(?:-[^"]+)?"\s*:',text) or re.search(r'^\s*(?:firebase_\w+|cloud_firestore):',text,re.M):errors.append(f'Active cloud SDK dependency: {p.relative_to(root)}')

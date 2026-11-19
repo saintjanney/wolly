@@ -49,7 +49,7 @@ Each gate needs coordinated SQL/API/client changes and observed cross-surface ac
 
 ## Working conventions
 
-Build under `backend/go/`; retain current applications/services for comparison. Follow the repository agreement: work on `develop` or `main`, do not create feature branches, and do not push merely to share a draft because those branches trigger deployments. Never copy production credentials or payment data into fixtures.
+Build under `backend/go/`; use excluded `legacy/` applications/services as migration reference. Follow the current repository agreement: stay on the explicitly authorised `Go-Rebuild` branch and create no additional feature branches. The old automatic deployment workflow has been removed; commits/pushes do not imply deployment. Never copy production credentials or payment data into fixtures.
 
 Start with handlers calling domain services that use explicit SQL. Add an interface when a real boundary needs a replacement, particularly payment, email, SMS, file storage and conversion adapters. Use real local PostgreSQL; fake external networks rather than the database or authorization result. Commands below become available when their associated project/milestone is built.
 
@@ -63,6 +63,9 @@ Start with handlers calling domain services that use explicit SQL. Add an interf
 
 ## B1 — HTTP contract, PostgreSQL, migrations and durable work foundation
 
+Start with the bounded [B1a persistence slice](../development/START_HERE.md#first-implementation-slice-b1a--persistent-database-foundation), then the audit/idempotency/outbox infrastructure before dependent account/email flows. Existing API/frontend scaffolding is a starting point, not completion of B1 or business readiness.
+
+
 **Learn:** context/deadlines, SQL rows, keys/indexes, migrations, transactions, basic testing.
 
 **Build:** local PostgreSQL configuration, explicit migration command, readiness endpoint, standard error/validation envelope, request IDs, pagination conventions and OpenAPI examples. Define launch `work_type` (`book` initially, `blog_post` enabled with the unified editor path by R3), typed book-form/optional academic descriptive profiles and unsupported-type capability errors. Define catalog ancestry tables/constraints and DTO examples for a standalone title and a multi-volume multilingual series; use `UNIQUE(language_edition_id, kind, variant_key)` and allow alternative same-language translations and delivery variants. Define party credits versus personal managing-account memberships, publication revisions and entitlement-grant provenance as specified in the [relationship review](ENTITY_RELATIONSHIPS.md). Introduce durable audit/outbox/idempotency tables and worker job claiming before the first operation depends on asynchronous work. Local files and inspectable email/SMS outbox adapters must be available by B2; actual dispatch is a worker responsibility.
@@ -70,6 +73,9 @@ Start with handlers calling domain services that use explicit SQL. Add an interf
 **Done when:** fresh DB setup and restart preserve records; failed transaction leaves no half-write; unavailable DB changes readiness; job lease recovery and deduplication survive a worker crash. A Next.js page can call the Go readiness/capabilities endpoint through its local same-origin proxy.
 
 ## B2 — Identity, sessions and permissions
+
+Implemented slice (19 November 2026): the requested passwordless email-OTP registration/sign-in flow replaces email/password for the initial slice. PostgreSQL-backed verified users, personal/default-reader identities, email delivery outbox, web cookies/native bearer sessions and logout are present. See [setup and acceptance](../development/ACCOUNT_CREATION.md); full B2 provider, guardian, refresh, MFA and organisation behavior remains open.
+
 
 **Learn:** middleware, hashing through vetted libraries, unique constraints, sessions, authorization and single-use state.
 

@@ -1,6 +1,6 @@
 # Wolly contracts and schema ownership
 
-The implemented HTTP contract is [OpenAPI v1](contracts/openapi/wolly.v1.json). It currently defines liveness, unavailable business readiness and disabled capabilities only. Web DTOs derive from it in `packages/api-client`; native reader parsing is verified with explicit wire fixtures. Add generated/verified Dart business DTOs when business contracts are introduced.
+The implemented HTTP contract is [OpenAPI v1](contracts/openapi/wolly.v1.json). It defines diagnostics plus registration, email OTP verification/resend/sign-in, current-account sessions and logout. The accounts module owns its explicit PostgreSQL migration and checksum ledger; full application readiness remains disabled. Web DTOs derive from it in `packages/api-client`; native reader parsing is verified with explicit wire fixtures. Add generated/verified Dart business DTOs when business contracts are introduced.
 
 Proposed domain schemas are documented in [entity relationships](docs/rebuild/ENTITY_RELATIONSHIPS.md), [accounts](docs/rebuild/ACCOUNTS_AND_USER_GROUPS.md), [profiles](docs/rebuild/READER_PROFILES_AND_HOUSEHOLDS.md) and [commercial policy](docs/rebuild/CONTENT_OFFERS_AND_SUBSCRIPTIONS.md). Proposed entities are not yet persisted SQL tables or public endpoints. Module-owned SQL migrations and a runner are required before database readiness is enabled.
 

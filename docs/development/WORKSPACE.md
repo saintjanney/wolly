@@ -1,12 +1,12 @@
 # Rebuild workspace and module boundaries
 
-Implemented structure, 14 November 2026. This is a buildable integration foundation, not a migration of all legacy product behavior. The Go API exposes only liveness, deliberately failing business readiness, and disabled capability metadata. There is no implemented authentication, database access, durable queue, payment, publishing or reader feature yet.
+Implemented structure, 14 November 2026. This is a buildable integration foundation, not a migration of all legacy product behavior. The Go API exposes only liveness, deliberately failing business readiness, and disabled capability metadata. The [account creation slice](ACCOUNT_CREATION.md) now adds explicit PostgreSQL migrations, email-OTP verification, own-account sessions and a leased encrypted email outbox. Payment, publishing, reading content, broad roles/household permissions and generic durable jobs remain unimplemented.
 
 ## Directory ownership
 
 | Path | Owns | Independent workflow |
 | --- | --- | --- |
-| `apps/storefront` | Consumer web integration and future ebook/audio/web_text UX | npm workspace, port 3000 |
+| `apps/storefront` | Web Reader library/Store foundation, consumer auth and future ebook/audio/web_text UX | npm workspace, port 3000 |
 | `apps/creator-hub` | Creator/account publishing UX | npm workspace, port 3001 |
 | `apps/backoffice` | Wolly staff UX, separate from customer organisation roles | npm workspace, port 3002 |
 | `apps/blog` | Public channel routes/SSR over canonical title APIs | npm workspace, port 3003 |
@@ -26,7 +26,7 @@ Web modules have independent manifests, routes, configuration and entry points. 
 
 ## API integration
 
-Start `make api`, then `npm run dev --workspace @wolly/creator-hub` (or another app). Browsers call the same-origin `/api/v1` proxy; the server reads `WOLLY_API_ORIGIN`. The current proxy allowlists only three read-only diagnostic endpoints. Business mutations/auth must be added with CSRF/origin checks, server-side session/token handling, User/account/profile context, timeout/errors and matching Go authorization. Do not widen it into an arbitrary upstream proxy. No credentials are put in browser configuration.
+Start `make api`, then `npm run dev --workspace @wolly/creator-hub` (or another app). Browsers call the same-origin `/api/v1` proxy; the server reads `WOLLY_API_ORIGIN`. The proxy allowlists diagnostics plus the documented registration/session endpoints; browser mutations validate same-origin requests and have bounded bodies. Business mutations/auth must be added with CSRF/origin checks, server-side session/token handling, User/account/profile context, timeout/errors and matching Go authorization. Do not widen it into an arbitrary upstream proxy. No credentials are put in browser configuration.
 
 `GET /api/v1/health/live` returns 200. `GET /api/v1/health/ready` returns 503 because persistence/identity/jobs are not ready. `GET /api/v1/capabilities` returns the current disabled modules. Unknown endpoints return 404, not fake success or fabricated sample data. The capability pages show connectivity only; no product module is currently marked enabled.
 
@@ -71,3 +71,7 @@ Use a roadmap release slice containing reader, creator and staff behavior. Imple
 This branch is the explicitly requested `Go-Rebuild` workspace. No automatic deployment exists. Restore intentional, reviewed API/worker/web/mobile release pipelines only after isolated QA, database/job/auth readiness and migration evidence exist. See the release plan; its earlier deployment inspection is historical evidence now that the old workflow is removed.
 
 `make smoke` starts temporary Go/Next.js processes, checks all four independent pages and proxies (including truthful 503/404 cases), and stops them. It requires completed web builds and local TCP permissions. It does not test product authorisation or business workflows that do not exist yet.
+
+The storefront now includes the [Web Reader foundation](WEB_READER.md): protected `/reader` and `/reader/store` pages, post-verification redirects and reader sign-out. This UI foundation does not enable catalog, reading or commerce capabilities.
+
+Next.js modules isolate generated development output in `.next-dev/`; production builds/start continue to use `.next/`. Both are ignored. Browser recovery smoke tests support production and development mode and fail on runtime/hydration errors.

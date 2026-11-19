@@ -1,10 +1,7 @@
 import type { CapabilitiesEnvelope } from './generated.ts';
 export type { CapabilitiesEnvelope } from './generated.ts';
-export class ApiError extends Error {
-  readonly status: number;
-  readonly code: string;
-  constructor(status: number, code: string, message: string) { super(message); this.status=status; this.code=code; }
-}
+import {ApiError} from './errors.ts';
+export {ApiError} from './errors.ts';
 export function createApiClient(baseUrl: string, transport: typeof fetch = fetch) {
   return {
     async capabilities(signal?: AbortSignal): Promise<CapabilitiesEnvelope> {
@@ -18,3 +15,7 @@ export function createApiClient(baseUrl: string, transport: typeof fetch = fetch
     }
   };
 }
+
+export type { RegistrationRequest, Account, ChallengeEnvelope, VerificationEnvelope, AccountEnvelope } from './generated.ts';
+
+export {createAccountClient} from './accounts.ts';
