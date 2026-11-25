@@ -1,6 +1,6 @@
 # Start rebuilding Wolly
 
-Starting point reviewed 15 November 2026 on `Go-Rebuild`, baseline commit `54ffe9d`. The API/worker and frontend integration scaffold exist; persistence, authentication, business authorization and product journeys do not. See the [workspace guide](WORKSPACE.md) for commands and the [implementation plan](../rebuild/GO_BACKEND_PLAN.md) for full acceptance.
+Development now happens on `main`, which includes the Go rebuild, persistent customer/staff authentication, the Web Reader/Store foundation and back-office customer administration. See the [workspace guide](WORKSPACE.md) and [verification record](VERIFICATION.md) for current scope and commands. The initial B1/B2 sequence below records the plan reviewed on 15 November 2026 at baseline `54ffe9d`; check completed slices before choosing new work.
 
 ## First, run the existing foundation
 
@@ -16,7 +16,7 @@ npm run dev --workspace @wolly/creator-hub
 
 Open `http://localhost:3001`. It should show API connectivity and disabled business capabilities. `GET http://127.0.0.1:8080/api/v1/health/live` returns 200; business readiness at `/api/v1/health/ready` deliberately returns 503. That is the current honest state, not a login or database failure.
 
-Before feature work, run `make test` and `make check`. Tests are evidence only for implemented behavior; successful scaffold tests do not establish product readiness. Work stays on the already authorised `Go-Rebuild` branch.
+Before feature work, run `make test` and `make check`. Tests are evidence only for implemented behavior; successful scaffold tests do not establish product readiness. All ongoing work stays on the user-authorised `main` branch.
 
 ## First implementation slice: B1a — persistent database foundation
 
@@ -30,9 +30,9 @@ Before feature work, run `make test` and `make check`. Tests are evidence only f
 
 **Done:** another developer can follow documented commands from a clean database and reproduce those results. No accounts, login screens, payment handlers or catalog CRUD are required to complete this slice. Record commands, observed results and unresolved environment constraints; never substitute mocks for the database acceptance checks.
 
-Suggested implementation request:
+Historical first-slice request (B1a is now implemented):
 
-> Implement B1a from docs/development/START_HERE.md on Go-Rebuild. Add PostgreSQL configuration/connectivity and a safe versioned migration command, with real PostgreSQL acceptance tests. Preserve unavailable business readiness until its actual dependencies are implemented. Update OpenAPI and affected clients when wire responses change. Explain the Go packages, errors, SQL connections and transactions as we use them. Do not implement authentication, catalog or payment features in this slice.
+> Implement B1a from docs/development/START_HERE.md on main. Add PostgreSQL configuration/connectivity and a safe versioned migration command, with real PostgreSQL acceptance tests. Preserve unavailable business readiness until its actual dependencies are implemented. Update OpenAPI and affected clients when wire responses change. Explain the Go packages, errors, SQL connections and transactions as we use them. Do not implement authentication, catalog or payment features in this slice.
 
 ## Next: B1b and B2a — the first signed-in journey
 

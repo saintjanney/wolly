@@ -2,8 +2,8 @@
 
 ## Branching & deploys
 
-- The user explicitly authorised the `Go-Rebuild` branch for this rebuild. Stay on it for this work; do not create additional feature branches.
-- `develop` / `main` remain future integration/release branches. The old automatic cloud deployment has been removed; no deployment is implied by this scaffold.
+- The user moved the Go rebuild into `main`. All ongoing rebuild and product development now happens on `main`; do not create additional feature branches unless explicitly requested.
+- `main` is the canonical development and integration branch. The old automatic cloud deployment has been removed; commits and pushes do not imply deployment.
 - Independent frontend modules live in `apps/`; Go modules live in `backend/go`. Follow `docs/development/WORKSPACE.md` and the API contract in `contracts/openapi`.
 
 ## Commit & PR rules

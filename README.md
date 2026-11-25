@@ -1,5 +1,7 @@
 # Wolly
 
+All ongoing development and CI builds use `main`. The Go rebuild has been integrated into this branch; older planning references to `Go-Rebuild` describe its history.
+
 Account creation is now implemented as a PostgreSQL-backed email-OTP slice. See [setup, flow and limits](docs/development/ACCOUNT_CREATION.md). It creates reader identity with creator access off; it does not complete all authentication/product milestones.
 
 A modular monorepo for the Go rebuild: independent web/Flutter frontend apps, a modular Go API/worker, explicit wire contracts, and isolated supporting adapters.

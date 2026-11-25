@@ -49,7 +49,7 @@ Each gate needs coordinated SQL/API/client changes and observed cross-surface ac
 
 ## Working conventions
 
-Build under `backend/go/`; use excluded `legacy/` applications/services as migration reference. Follow the current repository agreement: stay on the explicitly authorised `Go-Rebuild` branch and create no additional feature branches. The old automatic deployment workflow has been removed; commits/pushes do not imply deployment. Never copy production credentials or payment data into fixtures.
+Build under `backend/go/`; use excluded `legacy/` applications/services as migration reference. Follow the current repository agreement: all ongoing development happens on `main`, which contains the integrated Go rebuild. Create no additional feature branches unless explicitly requested. The old automatic deployment workflow has been removed; commits/pushes do not imply deployment. Never copy production credentials or payment data into fixtures.
 
 Start with handlers calling domain services that use explicit SQL. Add an interface when a real boundary needs a replacement, particularly payment, email, SMS, file storage and conversion adapters. Use real local PostgreSQL; fake external networks rather than the database or authorization result. Commands below become available when their associated project/milestone is built.
 

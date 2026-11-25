@@ -1,8 +1,9 @@
 name: Rebuild CI
 on:
   pull_request:
+    branches: [main]
   push:
-    branches: [main, develop, Go-Rebuild]
+    branches: [main]
 permissions:
   contents: read
 jobs:

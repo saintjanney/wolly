@@ -104,7 +104,7 @@ Source evidence: [deploy workflow](https://github.com/saintjanney/wolly/blob/236
 - Existing revision pruning retains minimal rollback targets. Do not assume a previous runnable revision exists; preserve known-good reproducible artifacts and rehearse the actual redeploy/restore path or deliberately change retention/capacity with approval.
 - Go API/worker production deployment and the proposed consumer-web hosting target do not yet have release wiring in this workflow. Build/review those pipelines, migrations, health checks and origin/session settings before their first pilot. Never commit service credentials.
 
-These are R0 engineering tasks; no workflow mutation is performed by authoring this roadmap. Continue on the user-authorised `Go-Rebuild` planning branch; any future release merge/deploy follows the repository's `develop`/`main` rules and actual user authorization. No new feature branch is required.
+These are R0 engineering tasks; authoring this roadmap does not itself perform a deployment. The Go rebuild has been integrated into `main`, and all ongoing development and CI builds now use `main`. Any future deployment still requires actual user authorization. No new feature branch is required.
 
 ## Domain cutover checklist
 

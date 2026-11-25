@@ -68,7 +68,7 @@ The converter is the deliberate Node exception to the business backend. It expor
 
 Use a roadmap release slice containing reader, creator and staff behavior. Implement domain rule/port, storage migration, HTTP contract/validation, web/mobile client and recovery/denial evidence together. Update capabilities only when the whole supported slice is ready. Document any source/renderer restriction; retain raw uploads and provenance. Commercial policy is free OR paid; paid allows lifetime, subscription, or both. The catalog's first implemented rule enforces that truth table, but no publication endpoint exists yet.
 
-This branch is the explicitly requested `Go-Rebuild` workspace. No automatic deployment exists. Restore intentional, reviewed API/worker/web/mobile release pipelines only after isolated QA, database/job/auth readiness and migration evidence exist. See the release plan; its earlier deployment inspection is historical evidence now that the old workflow is removed.
+The Go rebuild is now integrated into `main`, the user-authorised branch for all ongoing development and integration. CI runs on pushes to `main` and pull requests targeting `main`. No automatic deployment exists. Restore intentional, reviewed API/worker/web/mobile release pipelines only after isolated QA, database/job/auth readiness and migration evidence exist. See the release plan; its earlier deployment inspection is historical evidence now that the old workflow is removed.
 
 `make smoke` starts temporary Go/Next.js processes, checks all four independent pages and proxies (including truthful 503/404 cases), and stops them. It requires completed web builds and local TCP permissions. It does not test product authorisation or business workflows that do not exist yet.
 
