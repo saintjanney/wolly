@@ -8,7 +8,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
-	_ "embed"
+	"embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -16,12 +16,13 @@ import (
 	"math/big"
 	"net/mail"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
 
-//go:embed migrations/001_accounts.sql
-var migration string
+//go:embed migrations/*.sql
+var migrationFiles embed.FS
 
 type Registration struct {
 	FirstName    string `json:"firstName"`
@@ -63,10 +64,11 @@ type Sender interface {
 	Send(context.Context, string, string, string) error
 }
 type Service struct {
-	db     *sql.DB
-	key    []byte
-	sender Sender
-	now    func() time.Time
+	db          *sql.DB
+	key         []byte
+	sender      Sender
+	now         func() time.Time
+	staffOrigin string
 }
 
 func New(db *sql.DB, key []byte, sender Sender) (*Service, error) {
@@ -87,26 +89,45 @@ func Migrate(ctx context.Context, db *sql.DB) error {
 	if _, err = tx.ExecContext(ctx, `CREATE SCHEMA IF NOT EXISTS accounts; CREATE TABLE IF NOT EXISTS accounts.schema_migrations(version integer PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`); err != nil {
 		return err
 	}
-	checksum := fmt.Sprintf("%x", sha256.Sum256([]byte(migration)))
-	var applied string
-	err = tx.QueryRowContext(ctx, "SELECT checksum FROM accounts.schema_migrations WHERE version=1").Scan(&applied)
-	if err == nil {
-		if applied != checksum {
-			return errors.New("applied accounts migration checksum differs")
+	files, err := migrationFiles.ReadDir("migrations")
+	if err != nil {
+		return err
+	}
+	for _, file := range files {
+		if file.IsDir() || !strings.HasSuffix(file.Name(), ".sql") {
+			continue
 		}
-		return tx.Commit()
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		return err
-	}
-	if _, err = tx.ExecContext(ctx, migration); err != nil {
-		return err
-	}
-	if _, err = tx.ExecContext(ctx, "INSERT INTO accounts.schema_migrations(version,checksum) VALUES(1,$1)", checksum); err != nil {
-		return err
+		prefix, _, _ := strings.Cut(file.Name(), "_")
+		version, err := strconv.Atoi(prefix)
+		if err != nil {
+			return err
+		}
+		migration, err := migrationFiles.ReadFile("migrations/" + file.Name())
+		if err != nil {
+			return err
+		}
+		checksum := fmt.Sprintf("%x", sha256.Sum256(migration))
+		var applied string
+		err = tx.QueryRowContext(ctx, "SELECT checksum FROM accounts.schema_migrations WHERE version=$1", version).Scan(&applied)
+		if err == nil {
+			if applied != checksum {
+				return errors.New("applied accounts migration checksum differs")
+			}
+			continue
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, string(migration)); err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, "INSERT INTO accounts.schema_migrations(version,checksum) VALUES($1,$2)", version, checksum); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }
+
 func randomID() string {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
@@ -217,7 +238,13 @@ func (s *Service) issue(ctx context.Context, r Registration, purpose, ip string)
 	if err = tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM accounts.users WHERE email=$1)", r.Email).Scan(&exists); err != nil {
 		return Challenge{}, err
 	}
-	eligible := (purpose == "register" && !exists) || (purpose == "login" && exists)
+	var enabled bool
+	if exists {
+		if err = tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM accounts.users u JOIN accounts.personal_accounts a ON a.user_id=u.id WHERE u.email=$1 AND a.enabled)", r.Email).Scan(&enabled); err != nil {
+			return Challenge{}, err
+		}
+	}
+	eligible := (purpose == "register" && !exists) || (purpose == "login" && enabled)
 	id := randomID()
 	n, err := rand.Int(rand.Reader, big.NewInt(1000000))
 	if err != nil {
@@ -225,15 +252,16 @@ func (s *Service) issue(ctx context.Context, r Registration, purpose, ip string)
 	}
 	code := fmt.Sprintf("%06d", n.Int64())
 	details, _ := json.Marshal(r)
-	expiry := s.now().Add(10 * time.Minute)
+	created := s.now()
+	expiry := created.Add(10 * time.Minute)
 	if _, err = tx.ExecContext(ctx, "UPDATE accounts.challenges SET consumed=true WHERE email=$1 AND NOT consumed", r.Email); err != nil {
 		return Challenge{}, err
 	}
-	if _, err = tx.ExecContext(ctx, `INSERT INTO accounts.challenges(id,email,purpose,details,digest,expires_at,source_ip,consumed,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, id, r.Email, purpose, string(details), s.digest("otp:"+id+":"+code), expiry, ip, !eligible, s.now()); err != nil {
+	if _, err = tx.ExecContext(ctx, `INSERT INTO accounts.challenges(id,email,purpose,details,digest,expires_at,source_ip,consumed,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, id, r.Email, purpose, string(details), s.digest("otp:"+id+":"+code), expiry, ip, !eligible, created); err != nil {
 		return Challenge{}, err
 	}
 	if eligible {
-		body, err := s.encrypt("Your Wolly verification code is " + code + ". It expires in 10 minutes. If you did not request this, ignore this email.")
+		body, err := s.encrypt(emailWithCreationTime("Your Wolly verification code is "+code+". It expires in 10 minutes. If you did not request this, ignore this email.", created, expiry))
 		if err != nil {
 			return Challenge{}, err
 		}
@@ -270,6 +298,18 @@ func (s *Service) Verify(ctx context.Context, id, code string) (Account, string,
 		return Account{}, "", err
 	}
 	defer tx.Rollback()
+	// Follow the same email -> challenge -> account lock order as issuance and staff disable.
+	var lockEmail string
+	err = tx.QueryRowContext(ctx, "SELECT email FROM accounts.challenges WHERE id=$1", id).Scan(&lockEmail)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Account{}, "", invalidOTP
+	}
+	if err != nil {
+		return Account{}, "", err
+	}
+	if _, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1,0))", "email:"+lockEmail); err != nil {
+		return Account{}, "", err
+	}
 	var email, purpose, digest string
 	var details []byte
 	var expires time.Time
@@ -326,6 +366,13 @@ func (s *Service) Verify(ctx context.Context, id, code string) (Account, string,
 			return Account{}, "", err
 		}
 	}
+	var enabled bool
+	if err = tx.QueryRowContext(ctx, "SELECT enabled FROM accounts.personal_accounts WHERE user_id=$1 FOR SHARE", uid).Scan(&enabled); err != nil {
+		return Account{}, "", err
+	}
+	if !enabled {
+		return Account{}, "", invalidOTP
+	}
 	token := randomID()
 	if _, err = tx.ExecContext(ctx, "INSERT INTO accounts.sessions(digest,user_id,expires_at) VALUES($1,$2,$3)", s.digest("session:"+token), uid, s.now().Add(8*time.Hour)); err != nil {
 		return Account{}, "", err
@@ -341,7 +388,7 @@ func (s *Service) Verify(ctx context.Context, id, code string) (Account, string,
 }
 func (s *Service) Current(ctx context.Context, token string) (Account, error) {
 	var a Account
-	err := s.db.QueryRowContext(ctx, `SELECT u.id,u.first_name,u.last_name,to_char(u.date_of_birth,'YYYY-MM-DD'),u.email,u.phone_number,u.phone_country,a.id,p.id,a.creator_enabled FROM accounts.sessions s JOIN accounts.users u ON u.id=s.user_id JOIN accounts.personal_accounts a ON a.user_id=u.id JOIN accounts.reader_profiles p ON p.account_id=a.id WHERE s.digest=$1 AND s.expires_at>$2`, s.digest("session:"+token), s.now()).Scan(&a.ID, &a.FirstName, &a.LastName, &a.DateOfBirth, &a.Email, &a.PhoneNumber, &a.PhoneCountry, &a.AccountID, &a.ReaderProfileID, &a.CreatorEnabled)
+	err := s.db.QueryRowContext(ctx, `SELECT u.id,u.first_name,u.last_name,to_char(u.date_of_birth,'YYYY-MM-DD'),u.email,u.phone_number,u.phone_country,a.id,p.id,a.creator_enabled FROM accounts.sessions s JOIN accounts.users u ON u.id=s.user_id JOIN accounts.personal_accounts a ON a.user_id=u.id JOIN accounts.reader_profiles p ON p.account_id=a.id WHERE s.digest=$1 AND s.expires_at>$2 AND a.enabled`, s.digest("session:"+token), s.now()).Scan(&a.ID, &a.FirstName, &a.LastName, &a.DateOfBirth, &a.Email, &a.PhoneNumber, &a.PhoneCountry, &a.AccountID, &a.ReaderProfileID, &a.CreatorEnabled)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Account{}, fail(401, "unauthenticated", "Sign in to access your account.")
 	}
@@ -359,7 +406,7 @@ func (s *Service) Dispatch(ctx context.Context) error {
 	var encrypted []byte
 	err := s.db.QueryRowContext(ctx, `UPDATE accounts.email_outbox SET lease_until=now()+interval '60 seconds',attempts=attempts+1 WHERE id=(SELECT o.id FROM accounts.email_outbox o JOIN accounts.challenges c ON c.id=o.id WHERE NOT o.delivered AND NOT c.consumed AND o.expires_at>now() AND o.attempts<5 AND (o.lease_until IS NULL OR o.lease_until<now()) ORDER BY c.created_at FOR UPDATE OF o SKIP LOCKED LIMIT 1) RETURNING id,email,encrypted_body`).Scan(&id, &email, &encrypted)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil
+		return s.dispatchStaff(ctx)
 	}
 	if err != nil {
 		return err
@@ -372,5 +419,8 @@ func (s *Service) Dispatch(ctx context.Context) error {
 		return err
 	}
 	_, err = s.db.ExecContext(ctx, "UPDATE accounts.email_outbox SET delivered=true,encrypted_body='' WHERE id=$1", id)
-	return err
+	if err != nil {
+		return err
+	}
+	return s.dispatchStaff(ctx)
 }

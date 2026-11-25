@@ -19,3 +19,7 @@ export function createApiClient(baseUrl: string, transport: typeof fetch = fetch
 export type { RegistrationRequest, Account, ChallengeEnvelope, VerificationEnvelope, AccountEnvelope } from './generated.ts';
 
 export {createAccountClient} from './accounts.ts';
+export {createStaffClient} from './staff.ts';
+export type {Staff,StaffEnvelope,StaffInvitationEnvelope,StaffInviteRequest,StaffSetupRequest,StaffSetupEnvelope,StaffVerificationEnvelope} from './staff.ts';
+
+export type {StaffCustomerSummary,StaffCustomerDetails,StaffCustomersEnvelope,StaffCustomerEnvelope,StaffCustomerStateRequest} from './staff.ts';

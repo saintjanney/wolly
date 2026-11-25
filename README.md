@@ -32,3 +32,5 @@ The current app entry points verify Go API connectivity. Original screens are pr
 Use `make test`, `make check`, `make build` and the [workspace guide](docs/development/WORKSPACE.md) for commands, boundaries, contract generation, CI and later service extraction. No active Firebase runtime or automatic deployment remains. Nothing has been deployed and no external cloud resources have been changed.
 
 Product decisions and release sequencing start in [the rebuild index](docs/rebuild/README.md). The current executable API/schema boundary is described in [SCHEMA.md](SCHEMA.md).
+
+Back-office staff invitations, setup and separate OTP sessions are implemented. See [first administrator and back-office setup](docs/development/BACKOFFICE_ACCOUNTS.md).

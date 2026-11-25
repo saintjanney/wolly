@@ -21,6 +21,9 @@ func HandlerWithAccounts(service *accounts.Service, secureCookies bool) http.Han
 	mux := http.NewServeMux()
 	if service != nil {
 		accounts.Mount(mux, service, secureCookies)
+		if service.StaffConfigured() {
+			accounts.MountStaff(mux, service, secureCookies)
+		}
 	}
 	mux.HandleFunc("GET /api/v1/health/live", func(w http.ResponseWriter, r *http.Request) {
 		httpapi.JSON(w, http.StatusOK, map[string]any{"data": map[string]string{"status": "live"}})
@@ -29,7 +32,7 @@ func HandlerWithAccounts(service *accounts.Service, secureCookies bool) http.Han
 		httpapi.Error(w, http.StatusServiceUnavailable, "not_ready", "Full product readiness is unavailable. Account registration is independently configured; other product capabilities remain disabled.")
 	})
 	mux.HandleFunc("GET /api/v1/capabilities", func(w http.ResponseWriter, r *http.Request) {
-		modules := []Capability{{ID: "account_registration", Enabled: service != nil}}
+		modules := []Capability{{ID: "account_registration", Enabled: service != nil}, {ID: "staff_accounts", Enabled: service != nil && service.StaffConfigured()}}
 		for _, id := range []string{"accounts", "profiles", "catalog", "rights", "publishing", "media", "reading", "commerce", "subscriptions", "channels", "engagement", "notifications", "finance", "operations"} {
 			modules = append(modules, Capability{ID: id, Enabled: false})
 		}

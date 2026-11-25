@@ -8,7 +8,7 @@ Implemented structure, 14 November 2026. This is a buildable integration foundat
 | --- | --- | --- |
 | `apps/storefront` | Web Reader library/Store foundation, consumer auth and future ebook/audio/web_text UX | npm workspace, port 3000 |
 | `apps/creator-hub` | Creator/account publishing UX | npm workspace, port 3001 |
-| `apps/backoffice` | Wolly staff UX, separate from customer organisation roles | npm workspace, port 3002 |
+| `apps/backoffice` | Invitation-only platform staff setup, OTP sessions and future operations UX | npm workspace, port 3002 |
 | `apps/blog` | Public channel routes/SSR over canonical title APIs | npm workspace, port 3003 |
 | `apps/reader` | Native Flutter reader, separate platform dependency graph | Flutter pub/build/analyze/test |
 | `backend/go/cmd/api` | API process lifecycle | `make api` |
@@ -75,3 +75,7 @@ This branch is the explicitly requested `Go-Rebuild` workspace. No automatic dep
 The storefront now includes the [Web Reader foundation](WEB_READER.md): protected `/reader` and `/reader/store` pages, post-verification redirects and reader sign-out. This UI foundation does not enable catalog, reading or commerce capabilities.
 
 Next.js modules isolate generated development output in `.next-dev/`; production builds/start continue to use `.next/`. Both are ignored. Browser recovery smoke tests support production and development mode and fail on runtime/hydration errors.
+
+Back-office invitations and authentication now use an independent staff identity/session model; see [setup and first administrator](BACKOFFICE_ACCOUNTS.md). Customer accounts never become staff through reader/creator signup.
+
+Back Office also provides the [customer Users directory and account/creator controls](CUSTOMER_ADMINISTRATION.md), with transactional session revocation, version checks and audits.

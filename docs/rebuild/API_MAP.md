@@ -76,6 +76,8 @@ The implemented registration contract now lives in OpenAPI: `/auth/registrations
 
 The storefront Web Reader UI now lives at `/reader`, with its Store at `/reader/store`. Registration/sign-in redirect verified customer sessions there. These are frontend routes over the implemented session API; they do not implement or enable the proposed catalog, library, content-access or checkout endpoints below. See [Web Reader foundation](../development/WEB_READER.md).
 
+The [back-office account slice](../development/BACKOFFICE_ACCOUNTS.md) implements separate `/staff/invitations` (create/inspect/accept) and `/staff/auth/*` (OTP issue/resend/verification, session, logout) contracts. Staff OTPs last fifteen minutes. Staff signup requires an emailed invitation; an existing reader/creator email may have an independent staff identity. The old `/auth/login` password proposal below remains unimplemented.
+
 ## Identity, profiles and reference data — B1–B3
 
 | Routes | Actor/purpose | Coverage |
@@ -300,3 +302,6 @@ Next.js retains public URL routes, metadata, JSON-LD, OG tags, sitemap and RSS r
 | Blog `POST/DELETE /api/session` — `apps/blog/src/app/api/session/route.ts` | Go session/proxy contract; remove Firebase token-to-cookie exchange | B2/client migration |
 
 All direct SDK data operations are additionally replaced by the domain tables above: reader repositories, Creator Hub service classes and auth context, Backoffice service, public-blog server data/session modules and browser engagement/auth components. Replacing only the fifteen function exports would leave most of Wolly on Firebase.
+
+
+Implemented customer administration, 25 November 2026: `/staff/users` (GET), `/staff/users/{userId}` (GET), `/staff/users/{userId}/status` and `/staff/users/{userId}/creator-mode` (POST) are now executable OpenAPI contracts. Any active staff principal can manage customer accounts; customer/staff identities remain separate. Disable revokes customer sessions/codes and blocks login, and creator mode is an account-level flag. Mutations require current versions and are audited. See [implementation](../development/CUSTOMER_ADMINISTRATION.md).

@@ -6,7 +6,7 @@ Implemented on the Go rebuild: registration collects first name, last name, date
 
 Provision PostgreSQL (the existing `make infra-up` Compose path or an equivalent local instance). Export `WOLLY_DATABASE_URL` and a stable random `WOLLY_AUTH_SECRET` of at least 32 bytes. See `backend/go/.env.example`; files are documentation and are not automatically sourced. Use `make migrate` before `make api`. Migrations are explicit, checksum-tracked, idempotent and serialized by a transaction advisory lock.
 
-For local testing, explicitly export `WOLLY_DEV_EMAIL_OUTBOX=../../.local/email` before `make api`. This enables private mode-0600 `.eml` files under the ignored root `.local/email`, written by the durable email dispatcher in the API process. Open the email matching the returned challenge ID to find the code. No code is returned by the API or logged. Development outbox mode also permits non-Secure cookies for local HTTP and must not be enabled for production. The API working directory matters for relative paths.
+For local testing, explicitly export `WOLLY_DEV_EMAIL_OUTBOX=../../.local/email` before `make api`. This enables private mode-0600 `.eml` files under the ignored root `.local/email`, written by the durable email dispatcher in the API process. Reader/creator messages are in `.local/email/reader-creator/`; open the email matching the returned challenge ID to find the code. Staff invitations and codes are separated into `.local/email/staff/invitations/` and `.local/email/staff/otps/`. No code is returned by the API or logged. Development outbox mode also permits non-Secure cookies for local HTTP and must not be enabled for production. The API working directory matters for relative paths.
 
 For actual delivery, unset `WOLLY_DEV_EMAIL_OUTBOX` and supply `WOLLY_SMTP_ADDRESS`, `WOLLY_EMAIL_FROM`, and provider credentials `WOLLY_SMTP_USERNAME`/`WOLLY_SMTP_PASSWORD` as required. Port 465 uses implicit TLS; other ports require STARTTLS. Certificate checks are enabled. SMTP credentials have not been supplied or tested against a real provider by this task. Configure HTTPS for actual web/mobile use; SMTP mode emits Secure web cookies.
 
@@ -57,7 +57,7 @@ Run `WOLLY_SMOKE_WEB_APP=creator-hub` with `scripts/smoke-registration.py` to ex
 
 ### Current local workspace
 
-The local development account API has been configured on `127.0.0.1:8080`, backed by an isolated project PostgreSQL database on port 55440. Private configuration, database files and generated credentials are under ignored `.local/`; none are committed. Development emails appear in `.local/email/<challengeId>.eml`, rather than external inboxes. Creator Hub uses its default upstream and runs at `http://localhost:3001`.
+The local development account API has been configured on `127.0.0.1:8080`, backed by an isolated project PostgreSQL database on port 55440. Private configuration, database files and generated credentials are under ignored `.local/`; none are committed. Development emails appear in `.local/email/reader-creator/<challengeId>.eml`, rather than external inboxes. Creator Hub uses its default upstream and runs at `http://localhost:3001`.
 
 To restart this local setup, start PostgreSQL with `pg_ctl -D .local/postgres -l .local/postgres.log -o '-h 127.0.0.1 -p 55440' start`, then load `.local/accounts.env` into the shell environment before starting the API from the repository root:
 
@@ -69,3 +69,18 @@ go run ./backend/go/cmd/api
 ```
 
 Use separate terminals for the API and `npm run dev --workspace @wolly/creator-hub`. Development output uses `.next-dev`; production output uses `.next` so builds do not overwrite active development bundles. These local HTTP/email settings are development-only; actual email delivery requires the SMTP/HTTPS setup above.
+
+
+## Email timestamps and local folders
+
+OTP emails now contain **Created at**, **Expires at** and **Sent at** timestamps in UTC. Creation/expiry are recorded when the code is issued and retained in the encrypted queue. Sending adds an email `Date` header and the dispatch timestamp; delivery retries can therefore have a later Sent time without changing the original creation or expiry. The Sent time denotes local file delivery or SMTP submission, not proof that a remote inbox received the message. Reader and Creator Hub use the same customer-email folder.
+
+```text
+.local/email/
+  reader-creator/
+  staff/
+    invitations/
+    otps/
+```
+
+Each `.eml` retains its message ID filename, so references remain deterministic and file modification times can be used for sorting. Local folders/files remain private (0700/0600) and ignored by Git. Existing flat emails were preserved and moved into these folders. Legacy files use database creation/expiry times when available; a legacy send timestamp inferred from the original file modification time is explicitly labeled as such. Moving old messages does not extend a code or invitation’s validity.

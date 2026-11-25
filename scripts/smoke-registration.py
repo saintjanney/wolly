@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory(prefix='wolly-account-smoke-') as tmp:
   payload={'firstName':'Ama','lastName':'Mensah','dateOfBirth':'1995-04-12','email':secrets.token_hex(12)+'@example.com','phoneNumber':'+233241234567','phoneCountry':'GH'}
   assert request('/api/v1/auth/registrations',payload,'https://evil.example')[0]==403
   status,body=request('/api/v1/auth/registrations',payload);assert status==202,(status,body)
-  challenge=json.loads(body)['data']['challengeId'];email=Path(tmp+'/email/'+challenge+'.eml')
+  challenge=json.loads(body)['data']['challengeId'];email=Path(tmp+'/email/reader-creator/'+challenge+'.eml')
   for _ in range(100):
    if email.exists():break
    time.sleep(.1)
@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory(prefix='wolly-account-smoke-') as tmp:
    subprocess.run(['psql',dsn,'-v','ON_ERROR_STOP=1','-c',
        "UPDATE accounts.challenges SET "+assignment+" WHERE id='"+challenge+"'"],check=True,stdout=subprocess.DEVNULL)
   def delivered(challenge):
-   mail=Path(tmp+'/email/'+challenge+'.eml')
+   mail=Path(tmp+'/email/reader-creator/'+challenge+'.eml')
    for _ in range(100):
     if mail.exists():return re.search(r'\b\d{6}\b',mail.read_text())[0]
     time.sleep(.1)

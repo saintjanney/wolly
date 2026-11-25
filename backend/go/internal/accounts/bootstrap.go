@@ -40,10 +40,20 @@ func FromEnvironment(ctx context.Context) (*Service, func(), error) {
 		closeDB()
 		return nil, nil, err
 	}
+	origin := os.Getenv("WOLLY_BACKOFFICE_ORIGIN")
+	if origin == "" && dev != "" {
+		origin = "http://localhost:3002"
+	}
+	if origin != "" {
+		if err = s.ConfigureStaffOrigin(origin); err != nil {
+			closeDB()
+			return nil, nil, err
+		}
+	}
 	probe, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	var ready bool
-	if err = db.QueryRowContext(probe, "SELECT to_regclass('accounts.email_outbox') IS NOT NULL").Scan(&ready); err != nil || !ready {
+	if err = db.QueryRowContext(probe, "SELECT to_regclass('accounts.email_outbox') IS NOT NULL AND to_regclass('accounts.staff_email_outbox') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='accounts' AND table_name='personal_accounts' AND column_name='management_version')").Scan(&ready); err != nil || !ready {
 		closeDB()
 		return nil, nil, errors.New("accounts database unavailable or migrations not applied")
 	}

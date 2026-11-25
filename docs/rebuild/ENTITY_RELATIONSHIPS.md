@@ -178,3 +178,8 @@ Required demonstrations in addition to existing milestone checks:
 6. Transfer catalog management without moving historical beneficiaries or signed terms. Reject a payout destination from another beneficiary and concurrent over-allocation.
 7. Apply a scope-specific rights case and exercise both new-sale and prior-buyer policy. Unrelated editions/languages stay unaffected; a broader case affects exactly its declared descendants.
 8. Import and re-import legacy records with immutable ID mappings and reconciled finance. Do not invent author logins, translation relationships, missing rights or purchase-backed grants.
+
+
+## Independent platform staff authentication
+
+Implemented 25 November 2026: platform staff are independent principals (`accounts.staff_users`), separate from customer Users and their personal/organisation accounts. The same email can identify both without sharing IDs, name/phone records, OTP challenges, sessions or authentication cookies. Customer memberships, creator capability and Party credits never confer staff access. Invitation acceptance verifies the invited staff email and sets up required staff details; a separate fifteen-minute staff OTP sign-in is mandatory before back-office access. A local operator bootstraps the first inviter; later invitations require an enabled staff session with invitation permission. See [Back Office implementation](../development/BACKOFFICE_ACCOUNTS.md).

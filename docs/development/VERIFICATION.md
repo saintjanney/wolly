@@ -49,3 +49,35 @@ Storefront typecheck and production build passed. Browser checks passed for regi
 Separated Next.js development output (`.next-dev`) from production output (`.next`) in all web modules, so production builds cannot overwrite active development chunks. Updated ignored/generated paths and boundary scanning. Browser smoke now supports `WOLLY_SMOKE_MODE=development`, checks uncaught browser runtime/hydration errors, and closes development process groups. The development run exposed locale-dependent country labels differing between server and Chromium; both web account forms now render stable ISO codes initially and load localized labels after hydration.
 
 Storefront development-mode browser checks passed for authentication, OTP recovery, Library/Store navigation, session restoration/revocation, outage recovery and safe return destinations with no uncaught runtime/hydration errors. Web typechecks and all production builds passed. The development storefront was restarted on port 3000 using the isolated output. Existing browser tabs with old bundles should reload once.
+
+
+## Invitation-only Back Office — 25 November 2026
+
+Implemented independent staff identities, invitation acceptance with required names and phone parts, fifteen-minute email OTPs with retry/resend, staff cookie sessions, invitation permissions and sign-out. The same email may identify separate customer and staff accounts; sessions and profiles are never promoted or shared. The user's clarification means the invitation is the setup/verification link, with no second welcome-verification step after OTP login.
+
+PostgreSQL-backed Go race/HTTP tests and vet passed, including concurrent invitations/acceptance, matching reader emails, staff/customer credential isolation, required details, duplicate invitations, OTP expiry/attempt limits, permission checks, disabled staff and logout revocation. All seven shared web-client tests passed, along with web typechecks/builds, OpenAPI drift, module boundaries and whitespace checks. Real browser tests passed through Go/PostgreSQL/private email delivery for account setup, OTP retry/expiry/resend, protected sessions, same-email reader/staff separation, invitation permissions/duplicates and sign-out in production and development. Browser runtime/hydration and mobile overflow checks passed; desktop/mobile staff screens were inspected. The forms remain disabled until hydration and use POST to avoid early native GET submissions containing contact details.
+
+The additive local staff migration was applied, the development API refreshed and Back Office made available on port 3002. No real administrator was invited by the implementation tests; bootstrap instructions are in BACKOFFICE_ACCOUNTS.md. SMTP provider delivery remains unconfigured/unverified; all test emails were private local files in isolated disposable test databases/outboxes.
+
+
+## Timestamped and organised email outbox — 25 November 2026
+
+Reader/creator and staff OTP emails now retain UTC creation/expiry times in their queued bodies and receive a mail Date header plus UTC Sent time when dispatched. Local delivery routes customer mail to `reader-creator/`, staff invitations to `staff/invitations/` and staff OTPs to `staff/otps/`. Directory tests verify all categories, timestamps, Date parsing and private file/directory permissions. PostgreSQL-backed Go race tests and vet passed, as did real reader/native and staff browser flows through the new folders. Contract drift, module boundaries and whitespace checks passed.
+
+The five existing development emails were preserved and moved; all five had authoritative database creation/expiry records. Their old file modification times were preserved for sorting and explicitly labeled as legacy local-file send-time estimates. No codes or setup-link tokens were changed, and validity was not extended. The local API was rebuilt/restarted to write future emails into the new structure. SMTP receipt was not tested; Sent time denotes dispatch/submission, not inbox receipt.
+
+
+## Back-office customer administration — 25 November 2026
+
+Added the protected Users directory, literal name/email search and cursor pagination, customer/default-profile details, and confirmed account/creator-mode controls. Staff principals are excluded, while a separate customer using a staff email remains visible. All enabled staff can manage customers independently of staff-invitation permission. Changes use expected versions and write structured before/after audit records. Disable revokes customer sessions and pending OTPs transactionally; re-enable requires new sign-in and does not restore old credentials.
+
+Go/PostgreSQL race/HTTP tests and vet passed for pagination, profile data, identity exclusion/separation, actor permissions, account/creator transitions, disabled sign-in, session/OTP revocation, stale versions, audits, CSRF and verification/disable races. Eight shared-client tests, web typechecks/builds, contract drift, boundaries and whitespace checks passed. Real Go/PostgreSQL/browser flows passed in production and development for profile/search, creator activation/deactivation, account disable/re-enable, fresh sign-in, independent staff access and stale-profile reload. Desktop/mobile screenshots were inspected; the mobile table scrolls horizontally and names provide direct profile access.
+
+The additive local customer-administration migration was applied and the API refreshed without changing existing account states or sessions. Back Office `/users` is available on port 3002; no real customer was enabled/disabled or had creator mode changed by implementation tests. Existing staff authentication/invitation tests continue to pass.
+
+
+## Grammarly body-attribute hydration warning — 25 November 2026
+
+Reproduced the reported warning by injecting `data-new-gr-c-s-check-loaded` and `data-gr-ext-installed` before back-office hydration. The clean page had no warning; those exact attributes caused it before the fix. The root body now uses React's one-element `suppressHydrationWarning` escape hatch for extension-owned shell attributes; nested app rendering still has normal hydration diagnostics. See [Next.js guidance](https://nextjs.org/docs/messages/react-hydration-error).
+
+`node scripts/check-backoffice-hydration.cjs` passed on the running development app: clean hydration, simulated Grammarly body attributes without warnings, working controlled email input, and a deliberately injected nested-input mismatch still detected. No OTP was requested or account data changed. Back-office typecheck/build, contract drift, boundaries and whitespace checks passed. The full staff smoke now also captures hydration console errors, not only uncaught page errors. Existing browser tabs should reload once to clear the old overlay.

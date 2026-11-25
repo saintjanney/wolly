@@ -14,7 +14,7 @@ Future<void> main() async {
   final outbox = env['WOLLY_SMOKE_EMAIL_OUTBOX']!;
   final dsn = env['WOLLY_TEST_DATABASE_URL']!;
   Future<String> delivered(EmailChallenge c) async {
-    final mail = File('$outbox/${c.id}.eml');
+    final mail = File('$outbox/reader-creator/${c.id}.eml');
     for (var i = 0; i < 100; i++) {
       if (await mail.exists()) {
         final code = RegExp(r'\b[0-9]{6}\b')
