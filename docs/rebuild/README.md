@@ -1,5 +1,7 @@
 # Wolly assessment and Go backend rebuild
 
+Implementation update (2026-11-25): the [first web publishing slice](../development/FIRST_PUBLISHING.md) now covers personal creator drafts/uploads, staff review, free Store/library and PDF reading/progress. This does not mark the complete B5–B7 or R1/mobile release gates done.
+
 Account creation is now implemented as a PostgreSQL-backed email-OTP slice. See [setup, flow and limits](../development/ACCOUNT_CREATION.md). It creates reader identity with creator access off; it does not complete all authentication/product milestones.
 
 Prepared 30 October 2026 from `main`, commit `236c8fd`. This is a source-based assessment and implementation outline. **A Go API/worker integration scaffold now exists; business persistence, authentication and roadmap features remain unimplemented. No production state was inspected.**

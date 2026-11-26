@@ -29,7 +29,7 @@ npm run dev --workspace @wolly/creator-hub
 
 Web apps use ports 3000–3003 (storefront, Creator Hub, Backoffice, blog). Each has its own README and server-only `.env.example`. Mobile uses its own Flutter package; see [reader setup](apps/reader/README.md).
 
-The current app entry points verify Go API connectivity. Original screens are preserved in `legacy/apps` for per-feature porting; the new `/register` flow implements persistent email verification and own-account sessions when configured. Publishing, payments, reading content, organisation/household permissions and creator activation remain roadmap work. Aggregate business readiness remains unavailable; only the configured `account_registration` capability is enabled. This is not a replacement production release.
+Account/staff authentication and customer administration are implemented. The [first web publishing milestone](docs/development/FIRST_PUBLISHING.md) now connects Creator Hub drafts and uploads, staff approval, free-book discovery and PDF reading with saved progress. It requires migrated PostgreSQL, an enabled publishing API and the separate conversion worker. Payments, organisations, households and native content reading remain planned. Aggregate product readiness stays unavailable; no production rollout is implied.
 
 Use `make test`, `make check`, `make build` and the [workspace guide](docs/development/WORKSPACE.md) for commands, boundaries, contract generation, CI and later service extraction. No active Firebase runtime or automatic deployment remains. Nothing has been deployed and no external cloud resources have been changed.
 

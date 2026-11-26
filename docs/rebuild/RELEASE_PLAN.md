@@ -1,5 +1,7 @@
 # Wolly release execution plan
 
+Implementation update (2026-11-25): the [first web publishing slice](../development/FIRST_PUBLISHING.md) now covers personal creator drafts/uploads, staff review, free Store/library and PDF reading/progress. This does not mark the complete B5–B7 or R1/mobile release gates done.
+
 Proposed 14 November 2026. Operational companion to the [product roadmap](PRODUCT_ROADMAP.md). It defines how an outcome becomes a scoped, tested, supportable release across users and surfaces. It does not authorise a deployment, publish dates or claim live readiness. Assign the accountable people and operating thresholds before applying a production gate.
 
 Scope revision: [unified titles, offers and subscriptions](CONTENT_OFFERS_AND_SUBSCRIPTIONS.md) defines blog posts as titles, source/editor authoring, mutually exclusive free/paid title classification, lifetime and/or subscription routes for paid titles, and independent grant provenance. Release order is R1 free ebooks → R2 free audio → R3 lifetime monetisation → R4 publisher teams → R5 households/minors → R6 sponsored consumption → R7 subscription programme → R8 full rollout. Earlier source inventories describe legacy behavior, not an exception to this target.

@@ -11,3 +11,10 @@ Every wire change updates OpenAPI, generated/verified clients, Go handlers and c
 Platform staff authentication has its own additive schema in `backend/go/internal/accounts/migrations/002_staff_accounts.sql`: staff users, invitations, challenges, sessions, encrypted email outbox and audit events. Staff and reader identities remain independent even for matching emails.
 
 `003_customer_administration.sql` adds personal-account enablement and management versions plus structured staff-audit details. Disabling a customer account revokes customer sessions/challenges without changing an independent staff account sharing its email.
+
+
+## First publishing schema (2026-11-25)
+
+Domain migrations now persist public creator profiles, catalogue series/drafts with distinct edition/language/delivery IDs, immutable media originals/derivatives and fenced jobs, scoped creator rights assertions, frozen submissions/terms, staff decisions/publication revisions/audits, reader libraries and per-revision page progress. They live under each owning module’s `migrations/001_*.sql` and use a checksummed product migration ledger. The accounts schema remains independently owned.
+
+The concrete first slice and limits are documented in [FIRST_PUBLISHING.md](docs/development/FIRST_PUBLISHING.md). OpenAPI now includes creator, staff publishing and reader library/content/progress endpoints. TypeScript DTOs, product response validation schemas and Dart DTOs are generated together by `npm run contracts:generate`. Broad entities in the rebuild plans are still target scope; this does not claim full R1 or all editorial/translation variants are implemented.

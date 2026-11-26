@@ -130,6 +130,9 @@ export async function buildPdf(input: PdfInput): Promise<PressedPdf> {
   let previewPrinted: Uint8Array;
   try {
     const page = await browser.newPage();
+    await page.setJavaScriptEnabled(false);
+    await page.setRequestInterception(true);
+    page.on('request', request => { if (/^(data:|about:)/.test(request.url())) void request.continue(); else void request.abort(); });
     await page.setContent(buildPrintHtml(input), { waitUntil: 'load', timeout: 120_000 });
     const options = {
       printBackground: false,

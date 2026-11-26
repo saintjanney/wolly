@@ -1,0 +1,6 @@
+CREATE SCHEMA publishing;
+CREATE TABLE publishing.reviews(id text PRIMARY KEY,title_id text NOT NULL,owner_id text NOT NULL,snapshot jsonb NOT NULL,rights_id text NOT NULL,agreement_version text NOT NULL,agreement_hash text NOT NULL,preview_hash text NOT NULL,status text NOT NULL DEFAULT 'pending' CHECK(status IN('pending','approved','rejected')),version integer NOT NULL DEFAULT 1,reason text NOT NULL DEFAULT '',reviewer_id text,created_at timestamptz NOT NULL DEFAULT now(),decided_at timestamptz);
+CREATE UNIQUE INDEX one_pending_review ON publishing.reviews(title_id) WHERE status='pending';
+CREATE TABLE publishing.publications(id text PRIMARY KEY,delivery_id text NOT NULL,title_id text NOT NULL,owner_id text NOT NULL,review_id text NOT NULL UNIQUE REFERENCES publishing.reviews(id),snapshot jsonb NOT NULL,state text NOT NULL DEFAULT 'published' CHECK(state IN('published','suspended','superseded')),version integer NOT NULL DEFAULT 1,created_at timestamptz NOT NULL DEFAULT now());
+CREATE UNIQUE INDEX one_current_publication ON publishing.publications(delivery_id) WHERE state IN('published','suspended');
+CREATE TABLE publishing.audit(id text PRIMARY KEY,actor_id text NOT NULL,action text NOT NULL,target_id text NOT NULL,reason text NOT NULL,created_at timestamptz NOT NULL DEFAULT now());

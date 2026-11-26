@@ -62,20 +62,24 @@ Run mobile separately: `cd apps/reader && flutter pub get && flutter analyze && 
 
 Optional database: copy `infra/local/.env.example` to `.env`, set a local password, then `make infra-up`. `make infra-down` stops the container without deleting its volume. No destructive reset target is provided. API database connectivity and migrations remain a subsequent slice. Docker CLI/daemon and native platform builds require their own local setup.
 
-The converter is the deliberate Node exception to the business backend. It exports `convertManuscript`, the storage-independent conversion function; Go orchestration/private process protocol is future integration. Its full quality suite needs Chromium, Java/EPUBCheck and Poppler; CI installs them explicitly. Nothing fetches cloud credentials. Go container build context is `backend/go`, with `--build-arg SERVICE=worker` for the worker process.
+The converter is the deliberate Node exception to the business backend. It exports `convertManuscript`, the storage-independent conversion function; The first publishing slice integrates it through a bounded private process protocol and durable Go worker; see [setup and limits](FIRST_PUBLISHING.md). Its full quality suite needs Chromium, Java/EPUBCheck and Poppler; CI installs them explicitly. Nothing fetches cloud credentials. Go container build context is `backend/go`, with `--build-arg SERVICE=worker` for the worker process.
 
 ## Future feature development
 
-Use a roadmap release slice containing reader, creator and staff behavior. Implement domain rule/port, storage migration, HTTP contract/validation, web/mobile client and recovery/denial evidence together. Update capabilities only when the whole supported slice is ready. Document any source/renderer restriction; retain raw uploads and provenance. Commercial policy is free OR paid; paid allows lifetime, subscription, or both. The catalog's first implemented rule enforces that truth table, but no publication endpoint exists yet.
+Use a roadmap release slice containing reader, creator and staff behavior. Implement domain rule/port, storage migration, HTTP contract/validation, web/mobile client and recovery/denial evidence together. Update capabilities only when the whole supported slice is ready. Document any source/renderer restriction; retain raw uploads and provenance. Commercial policy is free OR paid; paid allows lifetime, subscription, or both. The catalog's first implemented rule enforces that truth table, and the first implemented publication slice permits free ebooks only.
 
 The Go rebuild is now integrated into `main`, the user-authorised branch for all ongoing development and integration. CI runs on pushes to `main` and pull requests targeting `main`. No automatic deployment exists. Restore intentional, reviewed API/worker/web/mobile release pipelines only after isolated QA, database/job/auth readiness and migration evidence exist. See the release plan; its earlier deployment inspection is historical evidence now that the old workflow is removed.
 
 `make smoke` starts temporary Go/Next.js processes, checks all four independent pages and proxies (including truthful 503/404 cases), and stops them. It requires completed web builds and local TCP permissions. It does not test product authorisation or business workflows that do not exist yet.
 
-The storefront now includes the [Web Reader foundation](WEB_READER.md): protected `/reader` and `/reader/store` pages, post-verification redirects and reader sign-out. This UI foundation does not enable catalog, reading or commerce capabilities.
+The storefront now includes the [Web Reader foundation](WEB_READER.md): protected `/reader` and `/reader/store` pages, post-verification redirects and reader sign-out. Free ebook discovery, libraries and PDF reading are now implemented in the [first web publishing slice](FIRST_PUBLISHING.md); commerce remains disabled.
 
 Next.js modules isolate generated development output in `.next-dev/`; production builds/start continue to use `.next/`. Both are ignored. Browser recovery smoke tests support production and development mode and fail on runtime/hydration errors.
 
 Back-office invitations and authentication now use an independent staff identity/session model; see [setup and first administrator](BACKOFFICE_ACCOUNTS.md). Customer accounts never become staff through reader/creator signup.
 
 Back Office also provides the [customer Users directory and account/creator controls](CUSTOMER_ADMINISTRATION.md), with transactional session revocation, version checks and audits.
+
+## First publishing implementation
+
+See [FIRST_PUBLISHING.md](FIRST_PUBLISHING.md) for the actual supported lifecycle, private asset/job model, source restrictions, startup and verification. `free_ebook_publishing` enables only this slice; broad domain capability IDs and aggregate readiness do not imply completion of the full roadmap.

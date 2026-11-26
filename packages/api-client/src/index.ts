@@ -23,3 +23,4 @@ export {createStaffClient} from './staff.ts';
 export type {Staff,StaffEnvelope,StaffInvitationEnvelope,StaffInviteRequest,StaffSetupRequest,StaffSetupEnvelope,StaffVerificationEnvelope} from './staff.ts';
 
 export type {StaffCustomerSummary,StaffCustomerDetails,StaffCustomersEnvelope,StaffCustomerEnvelope,StaffCustomerStateRequest} from './staff.ts';
+export * from './publishing.ts';

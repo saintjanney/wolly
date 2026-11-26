@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/saintjanney/wolly/backend/go/internal/accounts"
+	"github.com/saintjanney/wolly/backend/go/internal/app"
 	"log"
 	"os"
 	"time"
@@ -25,5 +26,8 @@ func main() {
 	if err = accounts.Migrate(ctx, db); err != nil {
 		log.Fatal("accounts migration failed: ", err)
 	}
-	log.Print("accounts schema ready")
+	if err = app.MigratePublishing(ctx, db); err != nil {
+		log.Fatal("publishing migration failed: ", err)
+	}
+	log.Print("account and publishing schemas ready")
 }

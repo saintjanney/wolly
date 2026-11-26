@@ -28,7 +28,13 @@ func main() {
 		os.Exit(1)
 	}
 	defer closeAccounts()
-	server := &http.Server{Addr: cfg.Address, Handler: app.HandlerWithAccounts(accountService, os.Getenv("WOLLY_DEV_EMAIL_OUTBOX") == ""), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
+	publishing, closePublishing, err := app.PublishingFromEnvironment(ctx, accountService)
+	if err != nil {
+		slog.Error("publishing startup failed", "error", err)
+		os.Exit(1)
+	}
+	defer closePublishing()
+	server := &http.Server{Addr: cfg.Address, Handler: app.HandlerWithPublishing(accountService, os.Getenv("WOLLY_DEV_EMAIL_OUTBOX") == "", publishing), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 60 * time.Second, WriteTimeout: 90 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
 	done := make(chan error, 1)
 	go func() { slog.Info("api listening", "address", cfg.Address); done <- server.ListenAndServe() }()
 	select {

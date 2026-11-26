@@ -18,7 +18,11 @@ type Capabilities struct {
 
 func Handler() http.Handler { return HandlerWithAccounts(nil, true) }
 func HandlerWithAccounts(service *accounts.Service, secureCookies bool) http.Handler {
+	return HandlerWithPublishing(service, secureCookies, nil)
+}
+func HandlerWithPublishing(service *accounts.Service, secureCookies bool, publishing *PublishingServices) http.Handler {
 	mux := http.NewServeMux()
+	MountPublishing(mux, publishing)
 	if service != nil {
 		accounts.Mount(mux, service, secureCookies)
 		if service.StaffConfigured() {
@@ -29,10 +33,10 @@ func HandlerWithAccounts(service *accounts.Service, secureCookies bool) http.Han
 		httpapi.JSON(w, http.StatusOK, map[string]any{"data": map[string]string{"status": "live"}})
 	})
 	mux.HandleFunc("GET /api/v1/health/ready", func(w http.ResponseWriter, r *http.Request) {
-		httpapi.Error(w, http.StatusServiceUnavailable, "not_ready", "Full product readiness is unavailable. Account registration is independently configured; other product capabilities remain disabled.")
+		httpapi.Error(w, http.StatusServiceUnavailable, "not_ready", "Full product readiness is unavailable. Consult capabilities for the configured account and free-ebook slices; remaining release gates are incomplete.")
 	})
 	mux.HandleFunc("GET /api/v1/capabilities", func(w http.ResponseWriter, r *http.Request) {
-		modules := []Capability{{ID: "account_registration", Enabled: service != nil}, {ID: "staff_accounts", Enabled: service != nil && service.StaffConfigured()}}
+		modules := []Capability{{ID: "account_registration", Enabled: service != nil}, {ID: "staff_accounts", Enabled: service != nil && service.StaffConfigured()}, {ID: "free_ebook_publishing", Enabled: publishing != nil}}
 		for _, id := range []string{"accounts", "profiles", "catalog", "rights", "publishing", "media", "reading", "commerce", "subscriptions", "channels", "engagement", "notifications", "finance", "operations"} {
 			modules = append(modules, Capability{ID: id, Enabled: false})
 		}

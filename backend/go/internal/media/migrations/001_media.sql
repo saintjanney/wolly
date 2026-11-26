@@ -1,0 +1,4 @@
+CREATE SCHEMA media;
+CREATE TABLE media.assets(id text PRIMARY KEY,owner_id text NOT NULL,kind text NOT NULL,filename text NOT NULL,mime text NOT NULL,sha256 text NOT NULL,data bytea NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE media.jobs(id text PRIMARY KEY,owner_id text NOT NULL,source_id text NOT NULL REFERENCES media.assets(id),input jsonb NOT NULL,status text NOT NULL DEFAULT 'queued' CHECK(status IN('queued','processing','ready','failed')),attempts integer NOT NULL DEFAULT 0,lease_until timestamptz,lease_token text,available_at timestamptz NOT NULL DEFAULT now(),pdf_id text REFERENCES media.assets(id),epub_id text REFERENCES media.assets(id),report jsonb NOT NULL DEFAULT '{}',error text NOT NULL DEFAULT '',created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX ON media.jobs(status,available_at);

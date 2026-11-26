@@ -1,5 +1,7 @@
 # Go backend rebuild: implementation and learning plan
 
+Implementation update (2026-11-25): the [first web publishing slice](../development/FIRST_PUBLISHING.md) now covers personal creator drafts/uploads, staff review, free Store/library and PDF reading/progress. This does not mark the complete B5–B7 or R1/mobile release gates done.
+
 These milestones are proposed work, not implemented functionality. Follow [the architecture](ARCHITECTURE.md) and [API map](API_MAP.md); integrate the existing clients throughout using [the client plan](CLIENT_INTEGRATION_PLAN.md). A milestone may take several sessions. Do not put a fixed date on a full rebuild before measuring the first slices.
 
 The [title and digital-media specification](TITLES_AND_DIGITAL_MEDIA.md) extends this plan with ebook/audio scope and acceptance cases. Implement optional series, title, title edition, language edition, delivery and content-release identities from B1; ebook-only learning slices are not audio completion. Physical books are excluded.

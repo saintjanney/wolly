@@ -1,5 +1,7 @@
 # Proposed API and feature coverage map
 
+Implementation update (2026-11-25): the [first web publishing slice](../development/FIRST_PUBLISHING.md) now covers personal creator drafts/uploads, staff review, free Store/library and PDF reading/progress. This does not mark the complete B5–B7 or R1/mobile release gates done.
+
 These are proposed HTTP contracts, not routes that currently exist. All application routes use `/api/v1`; the table paths omit that prefix. Keep this map synchronized with OpenAPI as milestones are implemented. Feature IDs refer to [the inventory](CODEBASE_REVIEW.md).
 
 The [title and digital-media specification](TITLES_AND_DIGITAL_MEDIA.md) defines the series/title/title-edition/language-edition/delivery/content-release resources below. Enabled delivery kinds are `ebook`, `audiobook` and validated editor-backed `web_text`, gated by release/client capability. Routes are proposals; the legacy function mapping at the end retains historical names.
