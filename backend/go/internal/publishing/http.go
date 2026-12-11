@@ -42,6 +42,57 @@ func Mount(mux *http.ServeMux, s *Service, identity Identity) {
 			return f(w, r, p)
 		}))
 	}
+	mount("GET /api/v1/creator/works", false, func(w http.ResponseWriter, r *http.Request, p Principal) error {
+		v, e := s.Works(r.Context(), p.OwnerID)
+		if e == nil {
+			product.JSON(w, v)
+		}
+		return e
+	})
+	saveWork := func(w http.ResponseWriter, r *http.Request, p Principal) error {
+		var t CoreTitle
+		if e := product.Decode(w, r, &t); e != nil {
+			return e
+		}
+		t.ID = r.PathValue("id")
+		v, e := s.SaveWork(r.Context(), p.OwnerID, t)
+		if e == nil {
+			product.JSON(w, v)
+		}
+		return e
+	}
+	mount("POST /api/v1/creator/works", false, saveWork)
+	mount("POST /api/v1/creator/works/{id}", false, saveWork)
+	mount("GET /api/v1/creator/works/{id}", false, func(w http.ResponseWriter, r *http.Request, p Principal) error {
+		v, e := s.Work(r.Context(), r.PathValue("id"), p.OwnerID)
+		if e == nil {
+			product.JSON(w, v)
+		}
+		return e
+	})
+	mount("DELETE /api/v1/creator/works/{id}", false, func(w http.ResponseWriter, r *http.Request, p Principal) error {
+		var in WorkDelete
+		if e := product.Decode(w, r, &in); e != nil {
+			return e
+		}
+		v, e := s.DeleteWork(r.Context(), r.PathValue("id"), p.OwnerID, in)
+		if e == nil {
+			product.JSON(w, v)
+		}
+		return e
+	})
+	mount("POST /api/v1/creator/works/{id}/contents", false, func(w http.ResponseWriter, r *http.Request, p Principal) error {
+		var in ContentRequest
+		if e := product.Decode(w, r, &in); e != nil {
+			return e
+		}
+		v, e := s.AddContent(r.Context(), r.PathValue("id"), p.OwnerID, in)
+		if e == nil {
+			product.JSON(w, v)
+		}
+		return e
+	})
+
 	mount("GET /api/v1/creator/profile", false, func(w http.ResponseWriter, r *http.Request, p Principal) error {
 		v, e := s.Profiles.Get(r.Context(), p.OwnerID)
 		if e == nil {
@@ -81,7 +132,7 @@ func Mount(mux *http.ServeMux, s *Service, identity Identity) {
 		return e
 	})
 	mount("GET /api/v1/creator/titles", false, func(w http.ResponseWriter, r *http.Request, p Principal) error {
-		v, e := s.Catalog.List(r.Context(), p.OwnerID)
+		v, e := s.Titles(r.Context(), p.OwnerID)
 		if e == nil {
 			product.JSON(w, v)
 		}
@@ -112,6 +163,28 @@ func Mount(mux *http.ServeMux, s *Service, identity Identity) {
 	}
 	mount("POST /api/v1/creator/titles", false, save)
 	mount("POST /api/v1/creator/titles/{id}", false, save)
+	mount("DELETE /api/v1/creator/titles/{id}", false, func(w http.ResponseWriter, r *http.Request, p Principal) error {
+		var in DeleteRequest
+		if e := product.Decode(w, r, &in); e != nil {
+			return e
+		}
+		v, e := s.Delete(r.Context(), r.PathValue("id"), p.OwnerID, in)
+		if e == nil {
+			product.JSON(w, v)
+		}
+		return e
+	})
+	mount("POST /api/v1/creator/titles/{id}/review-withdrawals", false, func(w http.ResponseWriter, r *http.Request, p Principal) error {
+		var in ReviewWithdrawal
+		if e := product.Decode(w, r, &in); e != nil {
+			return e
+		}
+		v, e := s.WithdrawReview(r.Context(), r.PathValue("id"), p.OwnerID, in)
+		if e == nil {
+			product.JSON(w, v)
+		}
+		return e
+	})
 	mount("GET /api/v1/creator/titles/{id}", false, func(w http.ResponseWriter, r *http.Request, p Principal) error {
 		v, e := s.View(r.Context(), r.PathValue("id"), p.OwnerID)
 		if e == nil {
@@ -164,18 +237,18 @@ func Mount(mux *http.ServeMux, s *Service, identity Identity) {
 		if v.Job == nil || v.Job.Status != "ready" {
 			return product.Fail(409, "not_ready", "The preview is not ready.")
 		}
-		a, e := s.Media.Asset(r.Context(), v.Job.PDFID, p.OwnerID)
+		a, e := s.Media.Asset(r.Context(), previewID(*v.Job), p.OwnerID)
 		if e == nil {
 			serveAsset(w, r, a)
 		}
 		return e
 	})
 	mount("GET /api/v1/creator/titles/{id}/cover", false, func(w http.ResponseWriter, r *http.Request, p Principal) error {
-		v, e := s.Catalog.Get(r.Context(), r.PathValue("id"), p.OwnerID)
+		v, e := s.View(r.Context(), r.PathValue("id"), p.OwnerID)
 		if e != nil {
 			return e
 		}
-		a, e := s.Media.Asset(r.Context(), v.CoverID, p.OwnerID)
+		a, e := s.Media.Asset(r.Context(), v.Draft.CoverID, p.OwnerID)
 		if e == nil {
 			serveAsset(w, r, a)
 		}
@@ -200,7 +273,7 @@ func Mount(mux *http.ServeMux, s *Service, identity Identity) {
 		if e != nil {
 			return e
 		}
-		a, e := s.Media.Asset(r.Context(), v.Snapshot.Job.PDFID, v.Snapshot.Draft.OwnerID)
+		a, e := s.Media.Asset(r.Context(), previewID(v.Snapshot.Job), v.Snapshot.Draft.OwnerID)
 		if e == nil {
 			serveAsset(w, r, a)
 		}
@@ -250,6 +323,11 @@ func Mount(mux *http.ServeMux, s *Service, identity Identity) {
 func serveAsset(w http.ResponseWriter, r *http.Request, a Asset) {
 	w.Header().Set("Content-Type", a.MIME)
 	name := "book.pdf"
+	if a.MIME == "audio/mpeg" {
+		name = "book.mp3"
+	} else if a.MIME == "audio/mp4" {
+		name = "book.m4a"
+	}
 	if a.MIME == "image/png" {
 		name = "cover.png"
 	} else if a.MIME == "image/jpeg" {
@@ -258,4 +336,11 @@ func serveAsset(w http.ResponseWriter, r *http.Request, a Asset) {
 	w.Header().Set("Content-Disposition", `inline; filename="`+name+`"`)
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(a.Data))
+}
+
+func previewID(j Job) string {
+	if j.AudioID != "" {
+		return j.AudioID
+	}
+	return j.PDFID
 }

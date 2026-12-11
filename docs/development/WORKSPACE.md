@@ -83,3 +83,5 @@ Back Office also provides the [customer Users directory and account/creator cont
 ## First publishing implementation
 
 See [FIRST_PUBLISHING.md](FIRST_PUBLISHING.md) for the actual supported lifecycle, private asset/job model, source restrictions, startup and verification. `free_ebook_publishing` enables only this slice; broad domain capability IDs and aggregate readiness do not imply completion of the full roadmap.
+
+Shared title metadata and language-specific PDF/EPUB ebook or MP3/M4B audiobook content are implemented in the [title/content extension](TITLE_CONTENTS.md). It includes web previews, staff review and reader playback; full native audio, chapter authoring and commerce remain future scope.

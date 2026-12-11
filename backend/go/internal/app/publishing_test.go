@@ -96,8 +96,15 @@ func TestPublishingLifecycleAndIsolation(t *testing.T) {
 		t.Fatal("foreign title visible")
 	}
 	stale := d
-	d.Name = "Saved title"
-	d, e = s.Save(ctx, owner, d)
+	core, e := s.Catalog.Title(ctx, d.TitleID, owner)
+	if e != nil {
+		t.Fatal(e)
+	}
+	core.Name = "Saved title"
+	if _, e = s.SaveWork(ctx, owner, core); e != nil {
+		t.Fatal(e)
+	}
+	d, e = s.Catalog.Get(ctx, d.ID, owner)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -113,7 +120,7 @@ func TestPublishingLifecycleAndIsolation(t *testing.T) {
 		t.Fatal(e)
 	}
 	d = v.Draft
-	v, e = s.Upload(ctx, d.ID, owner, "book.md", "manuscript", d.Version, []byte("# Chapter One\n\nA book to read."))
+	v, e = s.Upload(ctx, d.ID, owner, "book.pdf", "manuscript", d.Version, []byte("%PDF-test source"))
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -127,6 +134,14 @@ func TestPublishingLifecycleAndIsolation(t *testing.T) {
 	}
 	_, e = db.Exec(`UPDATE media.jobs SET status='ready',pdf_id=$2,report='{"pageCount":3,"warnings":[],"sourceFormat":"markdown"}' WHERE id=$1`, j.ID, pdfID)
 	if e != nil {
+		t.Fatal(e)
+	}
+	epubID := product.ID()
+	_, e = db.Exec(`INSERT INTO media.assets(id,owner_id,kind,filename,mime,sha256,data) VALUES($1,$2,'release','book.epub','application/epub+zip','epub-hash',$3)`, epubID, owner, []byte("EPUB-test"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = db.Exec(`UPDATE media.jobs SET epub_id=$2 WHERE id=$1`, j.ID, epubID); e != nil {
 		t.Fatal(e)
 	}
 	r, _, e := s.Ready(ctx, d.ID, owner)
@@ -215,8 +230,27 @@ func TestPublishingLifecycleAndIsolation(t *testing.T) {
 	if e != nil || reopened.Progress.Page != 2 {
 		t.Fatal("progress not persisted", e)
 	}
+	epubProgress, e := services.Reading.SaveProgress(ctx, reader, d.DeliveryID, reading.Progress{PublicationID: b.PublicationID, Page: 2, Version: p.Version, Format: "epub", Location: "epubcfi(/6/2!/4/2/1:20)", Progression: 4200})
+	if e != nil {
+		t.Fatal(e)
+	}
+	restored, e := services.Reading.Book(ctx, reader, d.DeliveryID)
+	if e != nil || restored.Progress.Location != epubProgress.Location || restored.Progress.Format != "epub" {
+		t.Fatal("EPUB position not persisted", restored, e)
+	}
+	if len(restored.Book.Formats) != 2 || restored.Book.DefaultFormat != "epub" {
+		t.Fatal("EPUB not advertised", restored.Book)
+	}
+	invalid := epubProgress
+	invalid.Location = "<script>alert(1)</script>"
+	if _, e = services.Reading.SaveProgress(ctx, reader, d.DeliveryID, invalid); e == nil {
+		t.Fatal("invalid EPUB position accepted")
+	}
+	if status := request("GET", "reading/books/"+d.DeliveryID+"/content?format=epub", "", nil); status != 200 {
+		t.Fatal("approved EPUB unavailable", status)
+	}
 	// Editing a live title leaves the approved snapshot and bytes unchanged; a new press is mandatory.
-	d.Name = "Unapproved revision"
+	d.Description = "Unapproved revision"
 	d, e = s.Save(ctx, owner, d)
 	if e != nil || d.JobID != "" {
 		t.Fatal("metadata did not invalidate conversion", d, e)

@@ -1,0 +1,1 @@
+ALTER TABLE reading.progress ADD COLUMN format text NOT NULL DEFAULT 'pdf' CHECK(format IN ('pdf','epub')), ADD COLUMN location text NOT NULL DEFAULT '', ADD COLUMN progression integer NOT NULL DEFAULT 0 CHECK(progression BETWEEN 0 AND 10000);

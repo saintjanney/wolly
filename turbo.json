@@ -12,7 +12,8 @@
       "outputs": [
         ".next/**",
         "!.next/cache/**",
-        "lib/**"
+        "lib/**",
+        "public/reader-assets/**"
       ],
       "env": [
         "WOLLY_API_ORIGIN"

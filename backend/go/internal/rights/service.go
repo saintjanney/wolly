@@ -17,8 +17,12 @@ func Migrate(ctx context.Context, db *sql.DB) error {
 
 type Service struct{ DB *sql.DB }
 
-func (s Service) Declare(ctx context.Context, owner, delivery, language, sourceHash string) (string, error) {
+func (s Service) Declare(ctx context.Context, owner, delivery, language, sourceHash string, terms ...string) (string, error) {
+	version := "free-worldwide-v1"
+	if len(terms) > 0 {
+		version = terms[0]
+	}
 	id := product.ID()
-	_, e := s.DB.ExecContext(ctx, `INSERT INTO rights.declarations(id,owner_id,delivery_id,language,source_hash,terms_version) VALUES($1,$2,$3,$4,$5,'free-worldwide-v1')`, id, owner, delivery, language, sourceHash)
+	_, e := s.DB.ExecContext(ctx, `INSERT INTO rights.declarations(id,owner_id,delivery_id,language,source_hash,terms_version) VALUES($1,$2,$3,$4,$5,$6)`, id, owner, delivery, language, sourceHash, version)
 	return id, e
 }

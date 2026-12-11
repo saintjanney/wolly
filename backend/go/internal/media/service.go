@@ -23,14 +23,21 @@ import (
 var schema string
 
 func Migrate(ctx context.Context, db *sql.DB) error {
-	return product.Schema(ctx, db, "media/001", schema)
+	if e := product.Schema(ctx, db, "media/001", schema); e != nil {
+		return e
+	}
+	return product.Schema(ctx, db, "media/002", audioSchema)
 }
+
+//go:embed migrations/002_audio.sql
+var audioSchema string
 
 type Service struct {
 	DB        *sql.DB
 	Converter string
 }
 type Input struct {
+	ContentType string `json:"contentType,omitempty"`
 	Title       string `json:"title"`
 	Author      string `json:"author"`
 	Language    string `json:"language"`
@@ -38,6 +45,7 @@ type Input struct {
 	Description string `json:"description"`
 }
 type Job struct {
+	AudioID  string `json:"audioId,omitempty"`
 	ID       string `json:"id"`
 	Status   string `json:"status"`
 	SourceID string `json:"sourceId"`
@@ -47,11 +55,12 @@ type Job struct {
 	Report   Report `json:"report"`
 }
 type Report struct {
-	PageCount    int      `json:"pageCount"`
-	WordCount    int      `json:"wordCount"`
-	ChapterCount int      `json:"chapterCount"`
-	Warnings     []string `json:"warnings"`
-	SourceFormat string   `json:"sourceFormat"`
+	DurationSeconds int      `json:"durationSeconds,omitempty"`
+	PageCount       int      `json:"pageCount"`
+	WordCount       int      `json:"wordCount"`
+	ChapterCount    int      `json:"chapterCount"`
+	Warnings        []string `json:"warnings"`
+	SourceFormat    string   `json:"sourceFormat"`
 }
 type Asset struct {
 	ID, OwnerID, Filename, MIME, SHA string
@@ -128,6 +137,16 @@ func (s Service) Upload(ctx context.Context, owner, filename, kind string, data 
 				return "", product.Fail(422, "invalid_file", "Invalid PDF signature.")
 			}
 			mime = "application/pdf"
+		case ".mp3":
+			if !bytes.HasPrefix(data, []byte("ID3")) && (len(data) < 2 || data[0] != 0xff || data[1]&0xe0 != 0xe0) {
+				return "", product.Fail(422, "invalid_file", "Invalid MP3 signature.")
+			}
+			mime = "audio/mpeg"
+		case ".m4b":
+			if len(data) < 12 || string(data[4:8]) != "ftyp" {
+				return "", product.Fail(422, "invalid_file", "Invalid M4B container.")
+			}
+			mime = "audio/mp4"
 		case ".md", ".markdown", ".txt":
 			mime = "text/plain"
 		default:
@@ -166,7 +185,7 @@ func (s Service) Queue(ctx context.Context, owner, source string, in Input) (Job
 func (s Service) Job(ctx context.Context, id, owner string) (Job, error) {
 	var j Job
 	var b []byte
-	e := s.DB.QueryRowContext(ctx, `SELECT id,status,source_id,COALESCE(pdf_id,''),COALESCE(epub_id,''),error,report FROM media.jobs WHERE id=$1 AND owner_id=$2`, id, owner).Scan(&j.ID, &j.Status, &j.SourceID, &j.PDFID, &j.EPUBID, &j.Error, &b)
+	e := s.DB.QueryRowContext(ctx, `SELECT id,status,source_id,COALESCE(pdf_id,''),COALESCE(epub_id,''),COALESCE(audio_id,''),error,report FROM media.jobs WHERE id=$1 AND owner_id=$2`, id, owner).Scan(&j.ID, &j.Status, &j.SourceID, &j.PDFID, &j.EPUBID, &j.AudioID, &j.Error, &b)
 	if e == sql.ErrNoRows {
 		e = product.Fail(404, "not_found", "Conversion not found.")
 	}

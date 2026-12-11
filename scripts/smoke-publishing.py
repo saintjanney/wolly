@@ -16,7 +16,8 @@ with tempfile.TemporaryDirectory(prefix='wolly-publishing-smoke-') as tmp:
   try:
    for name in ['api','worker']:processes.append(subprocess.Popen([tmp+'/'+name],cwd=root,env=env,stdout=log,stderr=log,start_new_session=True))
    for app,port in [('creator-hub',18401),('backoffice',18402),('storefront',18400)]:
-    process=subprocess.Popen(['npm','exec','--workspace','@wolly/'+app,'--','next','start','--port',str(port)],cwd=root,env=env,stdout=log,stderr=log,start_new_session=True);processes.append(process)
+    mode='dev' if app=='storefront' and os.environ.get('WOLLY_SMOKE_READER_DEV')=='1' else 'start'
+    process=subprocess.Popen(['npm','exec','--workspace','@wolly/'+app,'--','next',mode,'--port',str(port)],cwd=root,env=env,stdout=log,stderr=log,start_new_session=True);processes.append(process)
     for _ in range(120):
      try:
       with urllib.request.urlopen('http://localhost:'+str(port)+'/api/v1/health/live',timeout=3) as response:

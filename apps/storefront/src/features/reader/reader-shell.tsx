@@ -13,6 +13,7 @@ export function ReaderShell({name, children}: {name: string; children: ReactNode
     try { await createAccountClient().logout(); window.location.replace('/sign-in'); }
     catch (e) { setError(e instanceof Error ? e.message : 'Unable to sign out. Please retry.'); setBusy(false); }
   }
+  if(path.startsWith('/reader/books/')) return <div id="reader-content" className="reading-room-root">{children}</div>;
   return <div className="reader-app">
     <a className="skip-link" href="#reader-content">Skip to content</a>
     <header className="reader-header">

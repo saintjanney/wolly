@@ -52,3 +52,6 @@ coverage/
 
 # Private local email delivery and development data
 .local/
+
+# Generated reader engine assets, copied from locked npm dependencies
+apps/storefront/public/reader-assets/

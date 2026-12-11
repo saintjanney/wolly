@@ -9,36 +9,60 @@ import (
 	"encoding/json"
 	"github.com/saintjanney/wolly/backend/go/internal/platform/product"
 	"net/http"
+	"strings"
 	"time"
 )
 
 //go:embed migrations/001_reading.sql
 var schema string
 
+//go:embed migrations/002_epub_progress.sql
+var epubSchema string
+
+//go:embed migrations/003_audio_progress.sql
+var audioSchema string
+
 func Migrate(ctx context.Context, db *sql.DB) error {
-	return product.Schema(ctx, db, "reading/001", schema)
+	if err := product.Schema(ctx, db, "reading/001", schema); err != nil {
+		return err
+	}
+	if e := product.Schema(ctx, db, "reading/002", epubSchema); e != nil {
+		return e
+	}
+	return product.Schema(ctx, db, "reading/003", audioSchema)
 }
 
 type Book struct {
-	DeliveryID     string `json:"deliveryId"`
-	PublicationID  string `json:"publicationId"`
-	Title          string `json:"title"`
-	Author         string `json:"author"`
-	Description    string `json:"description"`
-	Language       string `json:"language"`
-	Category       string `json:"category"`
-	SeriesName     string `json:"seriesName"`
-	SeriesPosition int    `json:"seriesPosition"`
-	EditionLabel   string `json:"editionLabel"`
-	Creator        string `json:"creator"`
-	PageCount      int    `json:"pageCount"`
-	Offer          string `json:"offer"`
-	Available      bool   `json:"available"`
+	TitleID         string   `json:"titleId,omitempty"`
+	ContentType     string   `json:"contentType,omitempty"`
+	Genre           string   `json:"genre,omitempty"`
+	Authors         []string `json:"authors,omitempty"`
+	DurationSeconds int      `json:"durationSeconds,omitempty"`
+	DeliveryID      string   `json:"deliveryId"`
+	PublicationID   string   `json:"publicationId"`
+	Title           string   `json:"title"`
+	Author          string   `json:"author"`
+	Description     string   `json:"description"`
+	Language        string   `json:"language"`
+	Category        string   `json:"category"`
+	SeriesName      string   `json:"seriesName"`
+	SeriesPosition  int      `json:"seriesPosition"`
+	EditionLabel    string   `json:"editionLabel"`
+	Creator         string   `json:"creator"`
+	PageCount       int      `json:"pageCount"`
+	Offer           string   `json:"offer"`
+	Available       bool     `json:"available"`
+	Formats         []string `json:"formats"`
+	DefaultFormat   string   `json:"defaultFormat"`
 }
 type Progress struct {
-	PublicationID string `json:"publicationId"`
-	Page          int    `json:"page"`
-	Version       int    `json:"version"`
+	PositionSeconds int    `json:"positionSeconds,omitempty"`
+	Format          string `json:"format"`
+	Location        string `json:"location"`
+	Progression     int    `json:"progression"`
+	PublicationID   string `json:"publicationId"`
+	Page            int    `json:"page"`
+	Version         int    `json:"version"`
 }
 type Entry struct {
 	Book     Book     `json:"book"`
@@ -51,7 +75,7 @@ type Asset struct {
 type Publications interface {
 	List(context.Context) ([]Book, error)
 	Get(context.Context, string) (Book, error)
-	Asset(context.Context, string, bool) (Asset, error)
+	Asset(context.Context, string, bool, string) (Asset, error)
 }
 type Identity interface {
 	Reader(*http.Request) (string, error)
@@ -79,8 +103,8 @@ func (s Service) Add(ctx context.Context, reader, delivery string) (Book, error)
 	return b, e
 }
 func (s Service) progress(ctx context.Context, reader string, b Book) (Progress, error) {
-	p := Progress{PublicationID: b.PublicationID, Page: 1}
-	e := s.DB.QueryRowContext(ctx, `SELECT page,version FROM reading.progress WHERE reader_id=$1 AND delivery_id=$2 AND publication_id=$3`, reader, b.DeliveryID, b.PublicationID).Scan(&p.Page, &p.Version)
+	p := Progress{PublicationID: b.PublicationID, Page: 1, Format: b.DefaultFormat}
+	e := s.DB.QueryRowContext(ctx, `SELECT page,version,format,location,progression,position_seconds FROM reading.progress WHERE reader_id=$1 AND delivery_id=$2 AND publication_id=$3`, reader, b.DeliveryID, b.PublicationID).Scan(&p.Page, &p.Version, &p.Format, &p.Location, &p.Progression, &p.PositionSeconds)
 	if e == sql.ErrNoRows {
 		e = nil
 	}
@@ -110,6 +134,10 @@ func (s Service) Library(ctx context.Context, reader string) ([]Entry, error) {
 		var b Book
 		if e = json.Unmarshal(data, &b); e != nil {
 			return v, e
+		}
+		if len(b.Formats) == 0 {
+			b.Formats = []string{"pdf"}
+			b.DefaultFormat = "pdf"
 		}
 		live, err := s.Publications.Get(ctx, b.DeliveryID)
 		if err != nil {
@@ -148,10 +176,53 @@ func (s Service) SaveProgress(ctx context.Context, reader, delivery string, p Pr
 	if p.PublicationID != entry.Book.PublicationID {
 		return p, product.Fail(409, "publication_changed", "A new edition revision is available. Reopen this book.")
 	}
-	if p.Page < 1 || p.Page > entry.Book.PageCount {
+	if p.Format == "" {
+		p.Format = "pdf"
+	}
+	if p.Format != "pdf" && p.Format != "epub" && p.Format != "audio" {
+		return p, product.Fail(422, "invalid_location", "Unsupported reading format.")
+	}
+	supported := false
+	for _, f := range entry.Book.Formats {
+		if f == p.Format {
+			supported = true
+		}
+	}
+	if !supported {
+		return p, product.Fail(422, "invalid_location", "Unsupported format for this content.")
+	}
+	if p.Format == "audio" {
+		if p.PositionSeconds < 0 || p.PositionSeconds > entry.Book.DurationSeconds {
+			return p, product.Fail(422, "invalid_location", "Choose a position within this recording.")
+		}
+		p.Page = 1
+		p.Location = ""
+		p.Progression = p.PositionSeconds * 10000 / entry.Book.DurationSeconds
+	} else if p.Format == "epub" {
+		supported := false
+		for _, f := range entry.Book.Formats {
+			if f == "epub" {
+				supported = true
+			}
+		}
+		if !supported || len(p.Location) > 2048 || !strings.HasPrefix(p.Location, "epubcfi(") || !strings.HasSuffix(p.Location, ")") || strings.ContainsAny(p.Location, "<>\"\r\n") || p.Progression < 0 || p.Progression > 10000 {
+			return p, product.Fail(422, "invalid_location", "Choose a valid EPUB reading position.")
+		}
+	} else {
+		p.Location = ""
+		p.Progression = 0
+		if entry.Book.PageCount > 1 {
+			p.Progression = (p.Page - 1) * 10000 / (entry.Book.PageCount - 1)
+		}
+	}
+	if p.Format != "audio" && (p.Page < 1 || p.Page > entry.Book.PageCount) {
 		return p, product.Fail(422, "invalid_page", "Choose a page within the book.")
 	}
-	e = s.DB.QueryRowContext(ctx, `INSERT INTO reading.progress(reader_id,delivery_id,publication_id,page,version) SELECT $1,$2,$3,$4,1 WHERE $5=0 ON CONFLICT(reader_id,delivery_id,publication_id) DO UPDATE SET page=$4,version=reading.progress.version+1,updated_at=now() WHERE reading.progress.version=$5 RETURNING version`, reader, delivery, p.PublicationID, p.Page, p.Version).Scan(&p.Version)
+	if p.Version == 0 {
+		e = s.DB.QueryRowContext(ctx, `INSERT INTO reading.progress(reader_id,delivery_id,publication_id,page,version,format,location,progression,position_seconds) VALUES($1,$2,$3,$4,1,$5,$6,$7,$8) ON CONFLICT(reader_id,delivery_id,publication_id) DO NOTHING RETURNING version`, reader, delivery, p.PublicationID, p.Page, p.Format, p.Location, p.Progression, p.PositionSeconds).Scan(&p.Version)
+	} else {
+		e = s.DB.QueryRowContext(ctx, `UPDATE reading.progress SET page=$4,format=$6,location=$7,progression=$8,position_seconds=$9,version=version+1,updated_at=now() WHERE reader_id=$1 AND delivery_id=$2 AND publication_id=$3 AND version=$5 RETURNING version`, reader, delivery, p.PublicationID, p.Page, p.Version, p.Format, p.Location, p.Progression, p.PositionSeconds).Scan(&p.Version)
+	}
 	if e == sql.ErrNoRows {
 		e = product.Fail(409, "stale_version", "Reading progress changed on another screen. Reopen the book.")
 	}
@@ -220,12 +291,21 @@ func Mount(mux *http.ServeMux, s Service, identity Identity) {
 					return e
 				}
 			}
-			a, e := s.Publications.Asset(r.Context(), r.PathValue("id"), cover)
+			a, e := s.Publications.Asset(r.Context(), r.PathValue("id"), cover, r.URL.Query().Get("format"))
 			if e != nil {
 				return e
 			}
 			w.Header().Set("Content-Type", a.MIME)
-			w.Header().Set("Content-Disposition", `inline; filename="book.pdf"`)
+			filename := "book.pdf"
+			if a.MIME == "audio/mpeg" {
+				filename = "book.mp3"
+			} else if a.MIME == "audio/mp4" {
+				filename = "book.m4a"
+			}
+			if a.MIME == "application/epub+zip" {
+				filename = "book.epub"
+			}
+			w.Header().Set("Content-Disposition", `inline; filename="`+filename+`"`)
 			w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 			http.ServeContent(w, r, "book", time.Time{}, bytes.NewReader(a.Data))
 			return nil

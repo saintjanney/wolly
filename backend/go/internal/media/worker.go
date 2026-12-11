@@ -89,15 +89,21 @@ func (s Service) WorkOne(ctx context.Context) (bool, error) {
 	cmd.Stderr = stderr
 	e = cmd.Run()
 	var result struct {
-		PDF    []byte `json:"pdf"`
-		EPUB   []byte `json:"epub"`
-		Report Report `json:"report"`
-		Error  string `json:"error"`
+		Audio     []byte `json:"audio"`
+		AudioMIME string `json:"audioMime"`
+		PDF       []byte `json:"pdf"`
+		EPUB      []byte `json:"epub"`
+		Report    Report `json:"report"`
+		Error     string `json:"error"`
 	}
 	if e == nil {
 		e = json.Unmarshal(out.Bytes(), &result)
 	}
-	if e == nil && (len(result.PDF) == 0 || result.Report.PageCount < 1) {
+	valid := len(result.PDF) > 0 && result.Report.PageCount > 0 && len(result.Audio) == 0
+	if in.ContentType == "audiobook" {
+		valid = len(result.Audio) > 0 && len(result.Audio) <= 50<<20 && result.Report.DurationSeconds > 0 && result.Report.DurationSeconds <= 86400 && (result.AudioMIME == "audio/mpeg" || result.AudioMIME == "audio/mp4") && len(result.PDF) == 0 && len(result.EPUB) == 0
+	}
+	if e == nil && !valid {
 		e = errors.New("invalid conversion output")
 	}
 	if e != nil {
@@ -134,8 +140,12 @@ func (s Service) WorkOne(ctx context.Context) (bool, error) {
 	if e != nil {
 		return true, e
 	}
+	audio, e := save(result.Audio, result.AudioMIME, "book.audio")
+	if e != nil {
+		return true, e
+	}
 	report, _ := json.Marshal(result.Report)
-	_, e = tx.ExecContext(ctx, `UPDATE media.jobs SET status='ready',pdf_id=$3,epub_id=NULLIF($4,''),report=$5,error='',lease_until=NULL WHERE id=$1 AND lease_token=$2`, id, token, pdf, epub, report)
+	_, e = tx.ExecContext(ctx, `UPDATE media.jobs SET status='ready',pdf_id=NULLIF($3,''),epub_id=NULLIF($4,''),report=$5,audio_id=NULLIF($6,''),error='',lease_until=NULL WHERE id=$1 AND lease_token=$2`, id, token, pdf, epub, report, audio)
 	if e != nil {
 		return true, e
 	}

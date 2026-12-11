@@ -25,12 +25,16 @@ class PublishingDraft {
   final String coverId;
   final String jobId;
   final int version;
+  final String? titleId;
+  final String? contentType;
+  final List<String>? authors;
+  final String? genre;
 
-  const PublishingDraft({required this.id, required this.ownerId, required this.editionId, required this.languageEditionId, required this.deliveryId, required this.seriesId, required this.seriesName, required this.seriesPosition, required this.name, required this.description, required this.author, required this.language, required this.category, required this.editionLabel, required this.coverId, required this.jobId, required this.version});
+  const PublishingDraft({required this.id, required this.ownerId, required this.editionId, required this.languageEditionId, required this.deliveryId, required this.seriesId, required this.seriesName, required this.seriesPosition, required this.name, required this.description, required this.author, required this.language, required this.category, required this.editionLabel, required this.coverId, required this.jobId, required this.version, this.titleId, this.contentType, this.authors, this.genre});
 
-  factory PublishingDraft.fromJson(Map<String,dynamic> json) => PublishingDraft(id: _string(_get(json, 'id')), ownerId: _string(_get(json, 'ownerId')), editionId: _string(_get(json, 'editionId')), languageEditionId: _string(_get(json, 'languageEditionId')), deliveryId: _string(_get(json, 'deliveryId')), seriesId: _string(_get(json, 'seriesId')), seriesName: _string(_get(json, 'seriesName')), seriesPosition: _integer(_get(json, 'seriesPosition')), name: _string(_get(json, 'name')), description: _string(_get(json, 'description')), author: _string(_get(json, 'author')), language: _string(_get(json, 'language')), category: _string(_get(json, 'category')), editionLabel: _string(_get(json, 'editionLabel')), coverId: _string(_get(json, 'coverId')), jobId: _string(_get(json, 'jobId')), version: _integer(_get(json, 'version')));
+  factory PublishingDraft.fromJson(Map<String,dynamic> json) => PublishingDraft(id: _string(_get(json, 'id')), ownerId: _string(_get(json, 'ownerId')), editionId: _string(_get(json, 'editionId')), languageEditionId: _string(_get(json, 'languageEditionId')), deliveryId: _string(_get(json, 'deliveryId')), seriesId: _string(_get(json, 'seriesId')), seriesName: _string(_get(json, 'seriesName')), seriesPosition: _integer(_get(json, 'seriesPosition')), name: _string(_get(json, 'name')), description: _string(_get(json, 'description')), author: _string(_get(json, 'author')), language: _string(_get(json, 'language')), category: _string(_get(json, 'category')), editionLabel: _string(_get(json, 'editionLabel')), coverId: _string(_get(json, 'coverId')), jobId: _string(_get(json, 'jobId')), version: _integer(_get(json, 'version')), titleId: json['titleId'] == null ? null : _string(json['titleId']), contentType: json['contentType'] == null ? null : _string(json['contentType']), authors: json['authors'] == null ? null : _list(json['authors']).map((item) => _string(item)).toList(), genre: json['genre'] == null ? null : _string(json['genre']));
 
-  Map<String,dynamic> toJson() => {'id': id, 'ownerId': ownerId, 'editionId': editionId, 'languageEditionId': languageEditionId, 'deliveryId': deliveryId, 'seriesId': seriesId, 'seriesName': seriesName, 'seriesPosition': seriesPosition, 'name': name, 'description': description, 'author': author, 'language': language, 'category': category, 'editionLabel': editionLabel, 'coverId': coverId, 'jobId': jobId, 'version': version};
+  Map<String,dynamic> toJson() => {'id': id, 'ownerId': ownerId, 'editionId': editionId, 'languageEditionId': languageEditionId, 'deliveryId': deliveryId, 'seriesId': seriesId, 'seriesName': seriesName, 'seriesPosition': seriesPosition, 'name': name, 'description': description, 'author': author, 'language': language, 'category': category, 'editionLabel': editionLabel, 'coverId': coverId, 'jobId': jobId, 'version': version, if (titleId != null) 'titleId': titleId, if (contentType != null) 'contentType': contentType, if (authors != null) 'authors': authors!.map((item) => item).toList(), if (genre != null) 'genre': genre};
 }
 
 class PublishingProfile {
@@ -62,12 +66,13 @@ class PublishingReport {
   final int chapterCount;
   final List<String> warnings;
   final String sourceFormat;
+  final int? durationSeconds;
 
-  const PublishingReport({required this.pageCount, required this.wordCount, required this.chapterCount, required this.warnings, required this.sourceFormat});
+  const PublishingReport({required this.pageCount, required this.wordCount, required this.chapterCount, required this.warnings, required this.sourceFormat, this.durationSeconds});
 
-  factory PublishingReport.fromJson(Map<String,dynamic> json) => PublishingReport(pageCount: _integer(_get(json, 'pageCount')), wordCount: _integer(_get(json, 'wordCount')), chapterCount: _integer(_get(json, 'chapterCount')), warnings: _list(_get(json, 'warnings')).map((item) => _string(item)).toList(), sourceFormat: _string(_get(json, 'sourceFormat')));
+  factory PublishingReport.fromJson(Map<String,dynamic> json) => PublishingReport(pageCount: _integer(_get(json, 'pageCount')), wordCount: _integer(_get(json, 'wordCount')), chapterCount: _integer(_get(json, 'chapterCount')), warnings: _list(_get(json, 'warnings')).map((item) => _string(item)).toList(), sourceFormat: _string(_get(json, 'sourceFormat')), durationSeconds: json['durationSeconds'] == null ? null : _integer(json['durationSeconds']));
 
-  Map<String,dynamic> toJson() => {'pageCount': pageCount, 'wordCount': wordCount, 'chapterCount': chapterCount, 'warnings': warnings.map((item) => item).toList(), 'sourceFormat': sourceFormat};
+  Map<String,dynamic> toJson() => {'pageCount': pageCount, 'wordCount': wordCount, 'chapterCount': chapterCount, 'warnings': warnings.map((item) => item).toList(), 'sourceFormat': sourceFormat, if (durationSeconds != null) 'durationSeconds': durationSeconds};
 }
 
 class PublishingJob {
@@ -78,12 +83,13 @@ class PublishingJob {
   final String epubId;
   final String error;
   final PublishingReport report;
+  final String? audioId;
 
-  const PublishingJob({required this.id, required this.status, required this.sourceId, required this.pdfId, required this.epubId, required this.error, required this.report});
+  const PublishingJob({required this.id, required this.status, required this.sourceId, required this.pdfId, required this.epubId, required this.error, required this.report, this.audioId});
 
-  factory PublishingJob.fromJson(Map<String,dynamic> json) => PublishingJob(id: _string(_get(json, 'id')), status: _string(_get(json, 'status')), sourceId: _string(_get(json, 'sourceId')), pdfId: _string(_get(json, 'pdfId')), epubId: _string(_get(json, 'epubId')), error: _string(_get(json, 'error')), report: PublishingReport.fromJson(_object(_get(json, 'report'))));
+  factory PublishingJob.fromJson(Map<String,dynamic> json) => PublishingJob(id: _string(_get(json, 'id')), status: _string(_get(json, 'status')), sourceId: _string(_get(json, 'sourceId')), pdfId: _string(_get(json, 'pdfId')), epubId: _string(_get(json, 'epubId')), error: _string(_get(json, 'error')), report: PublishingReport.fromJson(_object(_get(json, 'report'))), audioId: json['audioId'] == null ? null : _string(json['audioId']));
 
-  Map<String,dynamic> toJson() => {'id': id, 'status': status, 'sourceId': sourceId, 'pdfId': pdfId, 'epubId': epubId, 'error': error, 'report': report.toJson()};
+  Map<String,dynamic> toJson() => {'id': id, 'status': status, 'sourceId': sourceId, 'pdfId': pdfId, 'epubId': epubId, 'error': error, 'report': report.toJson(), if (audioId != null) 'audioId': audioId};
 }
 
 class PublishingSnapshot {
@@ -93,12 +99,13 @@ class PublishingSnapshot {
   final String sourceHash;
   final String pdfHash;
   final String coverHash;
+  final String? audioHash;
 
-  const PublishingSnapshot({required this.draft, required this.job, required this.profile, required this.sourceHash, required this.pdfHash, required this.coverHash});
+  const PublishingSnapshot({required this.draft, required this.job, required this.profile, required this.sourceHash, required this.pdfHash, required this.coverHash, this.audioHash});
 
-  factory PublishingSnapshot.fromJson(Map<String,dynamic> json) => PublishingSnapshot(draft: PublishingDraft.fromJson(_object(_get(json, 'draft'))), job: PublishingJob.fromJson(_object(_get(json, 'job'))), profile: PublishingProfile.fromJson(_object(_get(json, 'profile'))), sourceHash: _string(_get(json, 'sourceHash')), pdfHash: _string(_get(json, 'pdfHash')), coverHash: _string(_get(json, 'coverHash')));
+  factory PublishingSnapshot.fromJson(Map<String,dynamic> json) => PublishingSnapshot(draft: PublishingDraft.fromJson(_object(_get(json, 'draft'))), job: PublishingJob.fromJson(_object(_get(json, 'job'))), profile: PublishingProfile.fromJson(_object(_get(json, 'profile'))), sourceHash: _string(_get(json, 'sourceHash')), pdfHash: _string(_get(json, 'pdfHash')), coverHash: _string(_get(json, 'coverHash')), audioHash: json['audioHash'] == null ? null : _string(json['audioHash']));
 
-  Map<String,dynamic> toJson() => {'draft': draft.toJson(), 'job': job.toJson(), 'profile': profile.toJson(), 'sourceHash': sourceHash, 'pdfHash': pdfHash, 'coverHash': coverHash};
+  Map<String,dynamic> toJson() => {'draft': draft.toJson(), 'job': job.toJson(), 'profile': profile.toJson(), 'sourceHash': sourceHash, 'pdfHash': pdfHash, 'coverHash': coverHash, if (audioHash != null) 'audioHash': audioHash};
 }
 
 class PublishingReview {
@@ -205,24 +212,35 @@ class ReaderBook {
   final int pageCount;
   final String offer;
   final bool available;
+  final List<String> formats;
+  final String defaultFormat;
+  final String? titleId;
+  final String? contentType;
+  final List<String>? authors;
+  final String? genre;
+  final int? durationSeconds;
 
-  const ReaderBook({required this.deliveryId, required this.publicationId, required this.title, required this.author, required this.description, required this.language, required this.category, required this.seriesName, required this.seriesPosition, required this.editionLabel, required this.creator, required this.pageCount, required this.offer, required this.available});
+  const ReaderBook({required this.deliveryId, required this.publicationId, required this.title, required this.author, required this.description, required this.language, required this.category, required this.seriesName, required this.seriesPosition, required this.editionLabel, required this.creator, required this.pageCount, required this.offer, required this.available, required this.formats, required this.defaultFormat, this.titleId, this.contentType, this.authors, this.genre, this.durationSeconds});
 
-  factory ReaderBook.fromJson(Map<String,dynamic> json) => ReaderBook(deliveryId: _string(_get(json, 'deliveryId')), publicationId: _string(_get(json, 'publicationId')), title: _string(_get(json, 'title')), author: _string(_get(json, 'author')), description: _string(_get(json, 'description')), language: _string(_get(json, 'language')), category: _string(_get(json, 'category')), seriesName: _string(_get(json, 'seriesName')), seriesPosition: _integer(_get(json, 'seriesPosition')), editionLabel: _string(_get(json, 'editionLabel')), creator: _string(_get(json, 'creator')), pageCount: _integer(_get(json, 'pageCount')), offer: _string(_get(json, 'offer')), available: _boolean(_get(json, 'available')));
+  factory ReaderBook.fromJson(Map<String,dynamic> json) => ReaderBook(deliveryId: _string(_get(json, 'deliveryId')), publicationId: _string(_get(json, 'publicationId')), title: _string(_get(json, 'title')), author: _string(_get(json, 'author')), description: _string(_get(json, 'description')), language: _string(_get(json, 'language')), category: _string(_get(json, 'category')), seriesName: _string(_get(json, 'seriesName')), seriesPosition: _integer(_get(json, 'seriesPosition')), editionLabel: _string(_get(json, 'editionLabel')), creator: _string(_get(json, 'creator')), pageCount: _integer(_get(json, 'pageCount')), offer: _string(_get(json, 'offer')), available: _boolean(_get(json, 'available')), formats: _list(_get(json, 'formats')).map((item) => _string(item)).toList(), defaultFormat: _string(_get(json, 'defaultFormat')), titleId: json['titleId'] == null ? null : _string(json['titleId']), contentType: json['contentType'] == null ? null : _string(json['contentType']), authors: json['authors'] == null ? null : _list(json['authors']).map((item) => _string(item)).toList(), genre: json['genre'] == null ? null : _string(json['genre']), durationSeconds: json['durationSeconds'] == null ? null : _integer(json['durationSeconds']));
 
-  Map<String,dynamic> toJson() => {'deliveryId': deliveryId, 'publicationId': publicationId, 'title': title, 'author': author, 'description': description, 'language': language, 'category': category, 'seriesName': seriesName, 'seriesPosition': seriesPosition, 'editionLabel': editionLabel, 'creator': creator, 'pageCount': pageCount, 'offer': offer, 'available': available};
+  Map<String,dynamic> toJson() => {'deliveryId': deliveryId, 'publicationId': publicationId, 'title': title, 'author': author, 'description': description, 'language': language, 'category': category, 'seriesName': seriesName, 'seriesPosition': seriesPosition, 'editionLabel': editionLabel, 'creator': creator, 'pageCount': pageCount, 'offer': offer, 'available': available, 'formats': formats.map((item) => item).toList(), 'defaultFormat': defaultFormat, if (titleId != null) 'titleId': titleId, if (contentType != null) 'contentType': contentType, if (authors != null) 'authors': authors!.map((item) => item).toList(), if (genre != null) 'genre': genre, if (durationSeconds != null) 'durationSeconds': durationSeconds};
 }
 
 class ReaderProgress {
   final String publicationId;
   final int page;
   final int version;
+  final String format;
+  final String location;
+  final int progression;
+  final int? positionSeconds;
 
-  const ReaderProgress({required this.publicationId, required this.page, required this.version});
+  const ReaderProgress({required this.publicationId, required this.page, required this.version, required this.format, required this.location, required this.progression, this.positionSeconds});
 
-  factory ReaderProgress.fromJson(Map<String,dynamic> json) => ReaderProgress(publicationId: _string(_get(json, 'publicationId')), page: _integer(_get(json, 'page')), version: _integer(_get(json, 'version')));
+  factory ReaderProgress.fromJson(Map<String,dynamic> json) => ReaderProgress(publicationId: _string(_get(json, 'publicationId')), page: _integer(_get(json, 'page')), version: _integer(_get(json, 'version')), format: _string(_get(json, 'format')), location: _string(_get(json, 'location')), progression: _integer(_get(json, 'progression')), positionSeconds: json['positionSeconds'] == null ? null : _integer(json['positionSeconds']));
 
-  Map<String,dynamic> toJson() => {'publicationId': publicationId, 'page': page, 'version': version};
+  Map<String,dynamic> toJson() => {'publicationId': publicationId, 'page': page, 'version': version, 'format': format, 'location': location, 'progression': progression, if (positionSeconds != null) 'positionSeconds': positionSeconds};
 }
 
 class ReaderEntry {
@@ -432,4 +450,117 @@ class ReaderProgressEnvelope {
   factory ReaderProgressEnvelope.fromJson(Map<String,dynamic> json) => ReaderProgressEnvelope(data: ReaderProgress.fromJson(_object(_get(json, 'data'))));
 
   Map<String,dynamic> toJson() => {'data': data.toJson()};
+}
+
+class ReaderProgressRequest {
+  final String publicationId;
+  final int page;
+  final int version;
+  final String? format;
+  final String? location;
+  final int? progression;
+
+  const ReaderProgressRequest({required this.publicationId, required this.page, required this.version, this.format, this.location, this.progression});
+
+  factory ReaderProgressRequest.fromJson(Map<String,dynamic> json) => ReaderProgressRequest(publicationId: _string(_get(json, 'publicationId')), page: _integer(_get(json, 'page')), version: _integer(_get(json, 'version')), format: json['format'] == null ? null : _string(json['format']), location: json['location'] == null ? null : _string(json['location']), progression: json['progression'] == null ? null : _integer(json['progression']));
+
+  Map<String,dynamic> toJson() => {'publicationId': publicationId, 'page': page, 'version': version, if (format != null) 'format': format, if (location != null) 'location': location, if (progression != null) 'progression': progression};
+}
+
+class PublishingDeleteRequest {
+  final int version;
+  final String reviewId;
+  final int reviewVersion;
+  final String publicationId;
+  final int publicationVersion;
+  final String confirmation;
+
+  const PublishingDeleteRequest({required this.version, required this.reviewId, required this.reviewVersion, required this.publicationId, required this.publicationVersion, required this.confirmation});
+
+  factory PublishingDeleteRequest.fromJson(Map<String,dynamic> json) => PublishingDeleteRequest(version: _integer(_get(json, 'version')), reviewId: _string(_get(json, 'reviewId')), reviewVersion: _integer(_get(json, 'reviewVersion')), publicationId: _string(_get(json, 'publicationId')), publicationVersion: _integer(_get(json, 'publicationVersion')), confirmation: _string(_get(json, 'confirmation')));
+
+  Map<String,dynamic> toJson() => {'version': version, 'reviewId': reviewId, 'reviewVersion': reviewVersion, 'publicationId': publicationId, 'publicationVersion': publicationVersion, 'confirmation': confirmation};
+}
+
+class PublishingDeleteResult {
+  final String id;
+  final bool deleted;
+
+  const PublishingDeleteResult({required this.id, required this.deleted});
+
+  factory PublishingDeleteResult.fromJson(Map<String,dynamic> json) => PublishingDeleteResult(id: _string(_get(json, 'id')), deleted: _boolean(_get(json, 'deleted')));
+
+  Map<String,dynamic> toJson() => {'id': id, 'deleted': deleted};
+}
+
+class PublishingDeleteResultEnvelope {
+  final PublishingDeleteResult data;
+
+  const PublishingDeleteResultEnvelope({required this.data});
+
+  factory PublishingDeleteResultEnvelope.fromJson(Map<String,dynamic> json) => PublishingDeleteResultEnvelope(data: PublishingDeleteResult.fromJson(_object(_get(json, 'data'))));
+
+  Map<String,dynamic> toJson() => {'data': data.toJson()};
+}
+
+class PublishingReviewWithdrawal {
+  final int version;
+  final String reviewId;
+  final int reviewVersion;
+
+  const PublishingReviewWithdrawal({required this.version, required this.reviewId, required this.reviewVersion});
+
+  factory PublishingReviewWithdrawal.fromJson(Map<String,dynamic> json) => PublishingReviewWithdrawal(version: _integer(_get(json, 'version')), reviewId: _string(_get(json, 'reviewId')), reviewVersion: _integer(_get(json, 'reviewVersion')));
+
+  Map<String,dynamic> toJson() => {'version': version, 'reviewId': reviewId, 'reviewVersion': reviewVersion};
+}
+
+class PublishingCoreTitle {
+  final String id;
+  final String name;
+  final String description;
+  final List<String> authors;
+  final String genre;
+  final int version;
+
+  const PublishingCoreTitle({required this.id, required this.name, required this.description, required this.authors, required this.genre, required this.version});
+
+  factory PublishingCoreTitle.fromJson(Map<String,dynamic> json) => PublishingCoreTitle(id: _string(_get(json, 'id')), name: _string(_get(json, 'name')), description: _string(_get(json, 'description')), authors: _list(_get(json, 'authors')).map((item) => _string(item)).toList(), genre: _string(_get(json, 'genre')), version: _integer(_get(json, 'version')));
+
+  Map<String,dynamic> toJson() => {'id': id, 'name': name, 'description': description, 'authors': authors.map((item) => item).toList(), 'genre': genre, 'version': version};
+}
+
+class PublishingWorkView {
+  final PublishingCoreTitle title;
+  final List<PublishingTitleView> contents;
+  final String deleteToken;
+
+  const PublishingWorkView({required this.title, required this.contents, required this.deleteToken});
+
+  factory PublishingWorkView.fromJson(Map<String,dynamic> json) => PublishingWorkView(title: PublishingCoreTitle.fromJson(_object(_get(json, 'title'))), contents: _list(_get(json, 'contents')).map((item) => PublishingTitleView.fromJson(_object(item))).toList(), deleteToken: _string(_get(json, 'deleteToken')));
+
+  Map<String,dynamic> toJson() => {'title': title.toJson(), 'contents': contents.map((item) => item.toJson()).toList(), 'deleteToken': deleteToken};
+}
+
+class PublishingContentRequest {
+  final String contentType;
+  final String language;
+  final String description;
+
+  const PublishingContentRequest({required this.contentType, required this.language, required this.description});
+
+  factory PublishingContentRequest.fromJson(Map<String,dynamic> json) => PublishingContentRequest(contentType: _string(_get(json, 'contentType')), language: _string(_get(json, 'language')), description: _string(_get(json, 'description')));
+
+  Map<String,dynamic> toJson() => {'contentType': contentType, 'language': language, 'description': description};
+}
+
+class PublishingWorkDelete {
+  final String token;
+  final String confirmation;
+
+  const PublishingWorkDelete({required this.token, required this.confirmation});
+
+  factory PublishingWorkDelete.fromJson(Map<String,dynamic> json) => PublishingWorkDelete(token: _string(_get(json, 'token')), confirmation: _string(_get(json, 'confirmation')));
+
+  Map<String,dynamic> toJson() => {'token': token, 'confirmation': confirmation};
 }

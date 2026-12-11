@@ -55,10 +55,10 @@ Object? _get(Map<String, dynamic> v, String key) { if (!v.containsKey(key)) thro
 for name,s in spec['components']['schemas'].items():
     if not name.startswith(('Publishing','Reader')):continue
     fields=s['properties']
-    parts.append('class '+name+' {\n'+''.join('  final '+dart_type(v)+' '+k+';\n' for k,v in fields.items()))
-    parts.append('  const '+name+'({'+', '.join('required this.'+k for k in fields)+'});\n')
-    parts.append('  factory '+name+'.fromJson(Map<String,dynamic> json) => '+name+'('+', '.join(k+': '+dart_read(v,"_get(json, '"+k+"')") for k,v in fields.items())+');\n')
-    parts.append("  Map<String,dynamic> toJson() => {"+', '.join("'"+k+"': "+dart_write(v,k) for k,v in fields.items())+'};\n}\n')
+    parts.append('class '+name+' {\n'+''.join('  final '+dart_type(v)+('?' if k not in s.get('required',[]) and not nullable(v) else '')+' '+k+';\n' for k,v in fields.items()))
+    parts.append('  const '+name+'({'+', '.join(('required ' if k in s.get('required',[]) else '')+'this.'+k for k in fields)+'});\n')
+    parts.append('  factory '+name+'.fromJson(Map<String,dynamic> json) => '+name+'('+', '.join(k+': '+(dart_read(v,"_get(json, '"+k+"')") if k in s.get('required',[]) else "json['"+k+"'] == null ? null : "+dart_read(v,"json['"+k+"']")) for k,v in fields.items())+');\n')
+    parts.append("  Map<String,dynamic> toJson() => {"+', '.join(('if ('+k+' != null) ' if k not in s.get('required',[]) else '')+"'"+k+"': "+dart_write(v,k+('!' if k not in s.get('required',[]) and v.get('type')=='array' else '')) for k,v in fields.items())+'};\n}\n')
 mobile='\n'.join(parts)
 target=root/'apps/reader/lib/core/api/publishing_models.dart'
 if '--check' in sys.argv:

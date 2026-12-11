@@ -85,7 +85,7 @@ jobs:
       - name: Install rendition validators
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq poppler-utils
+          sudo apt-get install -y -qq poppler-utils ffmpeg
           curl --fail --location --output /tmp/epubcheck.zip https://github.com/w3c/epubcheck/releases/download/v5.3.0/epubcheck-5.3.0.zip
           unzip -q /tmp/epubcheck.zip -d /tmp
           printf '#!/bin/sh\nexec java -jar /tmp/epubcheck-5.3.0/epubcheck.jar "$@"\n' | sudo tee /usr/local/bin/epubcheck >/dev/null
@@ -120,4 +120,5 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx puppeteer browsers install chrome
       - run: npm run build
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: python3 scripts/smoke-publishing.py

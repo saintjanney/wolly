@@ -54,7 +54,7 @@ func PublishingFromEnvironment(ctx context.Context, a *accounts.Service) (*Publi
 	}
 	closeDB := func() { db.Close() }
 	var ready bool
-	e = db.QueryRowContext(ctx, `SELECT to_regclass('publishing.publications') IS NOT NULL AND to_regclass('reading.progress') IS NOT NULL`).Scan(&ready)
+	e = db.QueryRowContext(ctx, `SELECT to_regclass('publishing.publications') IS NOT NULL AND to_regclass('publishing.deleted_titles') IS NOT NULL AND to_regclass('publishing.deleted_works') IS NOT NULL AND to_regclass('catalog.titles') IS NOT NULL AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='media' AND table_name='jobs' AND column_name='audio_id') AND to_regclass('reading.progress') IS NOT NULL`).Scan(&ready)
 	if e != nil || !ready {
 		closeDB()
 		return nil, noop, errors.New("run migrations before enabling publishing")
@@ -119,8 +119,8 @@ func (a catalogAdapter) Get(c context.Context, id, owner string) (publishing.Dra
 	d, e := a.s.Get(c, id, owner)
 	return publishing.Draft(d), e
 }
-func (a catalogAdapter) List(c context.Context, owner string) ([]publishing.Draft, error) {
-	v, e := a.s.List(c, owner)
+func (a catalogAdapter) List(c context.Context, owner string, excluded ...string) ([]publishing.Draft, error) {
+	v, e := a.s.List(c, owner, excluded...)
 	r := []publishing.Draft{}
 	for _, d := range v {
 		r = append(r, publishing.Draft(d))
@@ -168,7 +168,7 @@ func (a mediaAdapter) Kind(c context.Context, id, owner, kind string) error {
 	return a.s.Kind(c, id, owner, kind)
 }
 func job(v media.Job) publishing.Job {
-	return publishing.Job{ID: v.ID, Status: v.Status, SourceID: v.SourceID, PDFID: v.PDFID, EPUBID: v.EPUBID, Error: v.Error, Report: publishing.Report(v.Report)}
+	return publishing.Job{ID: v.ID, Status: v.Status, SourceID: v.SourceID, PDFID: v.PDFID, EPUBID: v.EPUBID, AudioID: v.AudioID, Error: v.Error, Report: publishing.Report(v.Report)}
 }
 func (a mediaAdapter) Queue(c context.Context, owner, source string, in publishing.Input) (publishing.Job, error) {
 	v, e := a.s.Queue(c, owner, source, media.Input(in))
@@ -183,7 +183,29 @@ type publicationAdapter struct{ s *publishing.Service }
 
 func book(p publishing.Publication) reading.Book {
 	d := p.Snapshot.Draft
-	return reading.Book{DeliveryID: d.DeliveryID, PublicationID: p.ID, Title: d.Name, Author: d.Author, Description: d.Description, Language: d.Language, Category: d.Category, SeriesName: d.SeriesName, SeriesPosition: d.SeriesPosition, EditionLabel: d.EditionLabel, Creator: p.Snapshot.Profile.DisplayName, PageCount: p.Snapshot.Job.Report.PageCount, Offer: "free", Available: true}
+	if d.TitleID == "" {
+		d.TitleID = d.ID
+	}
+	if d.ContentType == "" {
+		d.ContentType = "ebook"
+	}
+	if len(d.Authors) == 0 {
+		d.Authors = []string{d.Author}
+	}
+	if d.Genre == "" {
+		d.Genre = d.Category
+	}
+	formats := []string{"pdf"}
+	preferred := "pdf"
+	if p.Snapshot.Job.EPUBID != "" {
+		formats = append(formats, "epub")
+		preferred = "epub"
+	}
+	if d.ContentType == "audiobook" {
+		formats = []string{"audio"}
+		preferred = "audio"
+	}
+	return reading.Book{TitleID: d.TitleID, ContentType: d.ContentType, Genre: d.Genre, Authors: d.Authors, DurationSeconds: p.Snapshot.Job.Report.DurationSeconds, Formats: formats, DefaultFormat: preferred, DeliveryID: d.DeliveryID, PublicationID: p.ID, Title: d.Name, Author: d.Author, Description: d.Description, Language: d.Language, Category: d.Category, SeriesName: d.SeriesName, SeriesPosition: d.SeriesPosition, EditionLabel: d.EditionLabel, Creator: p.Snapshot.Profile.DisplayName, PageCount: p.Snapshot.Job.Report.PageCount, Offer: "free", Available: true}
 }
 func (a publicationAdapter) Get(c context.Context, id string) (reading.Book, error) {
 	p, e := a.s.Publication(c, id)
@@ -209,15 +231,67 @@ func (a publicationAdapter) List(c context.Context) ([]reading.Book, error) {
 	}
 	return v, nil
 }
-func (a publicationAdapter) Asset(c context.Context, id string, cover bool) (reading.Asset, error) {
+func (a publicationAdapter) Asset(c context.Context, id string, cover bool, format string) (reading.Asset, error) {
 	p, e := a.s.Publication(c, id)
 	if e != nil {
 		return reading.Asset{}, e
 	}
+	if format != "" && format != "pdf" && format != "epub" && format != "audio" {
+		return reading.Asset{}, product.Fail(422, "unsupported_format", "Choose EPUB or PDF.")
+	}
 	asset := p.Snapshot.Job.PDFID
+	if !cover && (format == "audio" || format == "" && p.Snapshot.Draft.ContentType == "audiobook") {
+		asset = p.Snapshot.Job.AudioID
+	}
+	if !cover && format != "" {
+		found := false
+		for _, f := range book(p).Formats {
+			if f == format {
+				found = true
+			}
+		}
+		if !found {
+			return reading.Asset{}, product.Fail(422, "unsupported_format", "This format is not available for this content.")
+		}
+	}
+	if !cover && format == "epub" {
+		asset = p.Snapshot.Job.EPUBID
+		if asset == "" {
+			return reading.Asset{}, product.Fail(422, "unsupported_format", "This edition is available as PDF only.")
+		}
+	}
 	if cover {
 		asset = p.Snapshot.Draft.CoverID
 	}
 	v, e := a.s.Media.Asset(c, asset, p.Snapshot.Draft.OwnerID)
 	return reading.Asset{Data: v.Data, MIME: v.MIME}, e
+}
+
+func (a catalogAdapter) Title(c context.Context, id, owner string) (publishing.CoreTitle, error) {
+	v, e := a.s.Title(c, id, owner)
+	return publishing.CoreTitle(v), e
+}
+func (a catalogAdapter) TitleList(c context.Context, owner string) ([]publishing.CoreTitle, error) {
+	v, e := a.s.TitleList(c, owner)
+	r := []publishing.CoreTitle{}
+	for _, t := range v {
+		r = append(r, publishing.CoreTitle(t))
+	}
+	return r, e
+}
+func (a catalogAdapter) SaveTitle(c context.Context, owner string, t publishing.CoreTitle) (publishing.CoreTitle, error) {
+	v, e := a.s.SaveTitle(c, owner, catalog.Title(t))
+	return publishing.CoreTitle(v), e
+}
+func (a catalogAdapter) Contents(c context.Context, id, owner string) ([]publishing.Draft, error) {
+	v, e := a.s.Contents(c, id, owner)
+	r := []publishing.Draft{}
+	for _, d := range v {
+		r = append(r, publishing.Draft(d))
+	}
+	return r, e
+}
+func (a catalogAdapter) AddContent(c context.Context, id, owner, kind, lang, description string) (publishing.Draft, error) {
+	v, e := a.s.AddContent(c, id, owner, kind, lang, description)
+	return publishing.Draft(v), e
 }

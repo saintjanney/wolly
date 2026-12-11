@@ -9,37 +9,56 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/saintjanney/wolly/backend/go/internal/platform/product"
+	"path"
 	"strings"
 )
 
 //go:embed migrations/001_publishing.sql
 var schema string
 
+//go:embed migrations/002_title_lifecycle.sql
+var lifecycleSchema string
+
+//go:embed migrations/003_title_contents.sql
+var contentsSchema string
+
 func Migrate(ctx context.Context, db *sql.DB) error {
-	return product.Schema(ctx, db, "publishing/001", schema)
+	if e := product.Schema(ctx, db, "publishing/001", schema); e != nil {
+		return e
+	}
+	if e := product.Schema(ctx, db, "publishing/002", lifecycleSchema); e != nil {
+		return e
+	}
+	return product.Schema(ctx, db, "publishing/003", contentsSchema)
 }
 
 const AgreementVersion = "free-worldwide-v1"
+const AudioAgreementVersion = "free-audio-worldwide-v1"
+const AudioAgreementText = "I confirm I hold worldwide distribution rights for this audiobook recording, language version and cover, including required author, narrator and recording permissions. I grant Wolly a non-exclusive licence to host and distribute this audiobook free of charge until withdrawn. I have listened to the complete preview and approve this exact recording and metadata for staff review. No purchase or subscription offer is created."
 const AgreementText = "I confirm I hold the rights to distribute this language edition and its cover worldwide. I grant Wolly a non-exclusive licence to host and distribute this ebook free of charge until withdrawn. I have reviewed the complete preview, including conversion warnings, and approve this exact file and metadata for staff review. No purchase or subscription offer is created."
 
 type Draft struct {
-	ID                string `json:"id"`
-	OwnerID           string `json:"ownerId"`
-	EditionID         string `json:"editionId"`
-	LanguageEditionID string `json:"languageEditionId"`
-	DeliveryID        string `json:"deliveryId"`
-	SeriesID          string `json:"seriesId"`
-	SeriesName        string `json:"seriesName"`
-	SeriesPosition    int    `json:"seriesPosition"`
-	Name              string `json:"name"`
-	Description       string `json:"description"`
-	Author            string `json:"author"`
-	Language          string `json:"language"`
-	Category          string `json:"category"`
-	EditionLabel      string `json:"editionLabel"`
-	CoverID           string `json:"coverId"`
-	JobID             string `json:"jobId"`
-	Version           int    `json:"version"`
+	TitleID           string   `json:"titleId,omitempty"`
+	ContentType       string   `json:"contentType,omitempty"`
+	Authors           []string `json:"authors,omitempty"`
+	Genre             string   `json:"genre,omitempty"`
+	ID                string   `json:"id"`
+	OwnerID           string   `json:"ownerId"`
+	EditionID         string   `json:"editionId"`
+	LanguageEditionID string   `json:"languageEditionId"`
+	DeliveryID        string   `json:"deliveryId"`
+	SeriesID          string   `json:"seriesId"`
+	SeriesName        string   `json:"seriesName"`
+	SeriesPosition    int      `json:"seriesPosition"`
+	Name              string   `json:"name"`
+	Description       string   `json:"description"`
+	Author            string   `json:"author"`
+	Language          string   `json:"language"`
+	Category          string   `json:"category"`
+	EditionLabel      string   `json:"editionLabel"`
+	CoverID           string   `json:"coverId"`
+	JobID             string   `json:"jobId"`
+	Version           int      `json:"version"`
 }
 type Profile struct {
 	DisplayName string `json:"displayName"`
@@ -51,6 +70,7 @@ type Series struct {
 	Name string `json:"name"`
 }
 type Input struct {
+	ContentType string `json:"contentType,omitempty"`
 	Title       string `json:"title"`
 	Author      string `json:"author"`
 	Language    string `json:"language"`
@@ -58,13 +78,15 @@ type Input struct {
 	Description string `json:"description"`
 }
 type Report struct {
-	PageCount    int      `json:"pageCount"`
-	WordCount    int      `json:"wordCount"`
-	ChapterCount int      `json:"chapterCount"`
-	Warnings     []string `json:"warnings"`
-	SourceFormat string   `json:"sourceFormat"`
+	DurationSeconds int      `json:"durationSeconds,omitempty"`
+	PageCount       int      `json:"pageCount"`
+	WordCount       int      `json:"wordCount"`
+	ChapterCount    int      `json:"chapterCount"`
+	Warnings        []string `json:"warnings"`
+	SourceFormat    string   `json:"sourceFormat"`
 }
 type Job struct {
+	AudioID  string `json:"audioId,omitempty"`
 	ID       string `json:"id"`
 	Status   string `json:"status"`
 	SourceID string `json:"sourceId"`
@@ -77,9 +99,22 @@ type Asset struct {
 	ID, OwnerID, Filename, MIME, SHA string
 	Data                             []byte
 }
+type CoreTitle struct {
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Authors     []string `json:"authors"`
+	Genre       string   `json:"genre"`
+	Version     int      `json:"version"`
+}
 type Catalog interface {
+	Title(context.Context, string, string) (CoreTitle, error)
+	TitleList(context.Context, string) ([]CoreTitle, error)
+	SaveTitle(context.Context, string, CoreTitle) (CoreTitle, error)
+	Contents(context.Context, string, string) ([]Draft, error)
+	AddContent(context.Context, string, string, string, string, string) (Draft, error)
 	Get(context.Context, string, string) (Draft, error)
-	List(context.Context, string) ([]Draft, error)
+	List(context.Context, string, ...string) ([]Draft, error)
 	Save(context.Context, string, Draft) (Draft, error)
 	Series(context.Context, string) ([]Series, error)
 	CreateSeries(context.Context, string, string) (Series, error)
@@ -96,7 +131,7 @@ type Media interface {
 	Job(context.Context, string, string) (Job, error)
 }
 type Rights interface {
-	Declare(context.Context, string, string, string, string) (string, error)
+	Declare(context.Context, string, string, string, string, ...string) (string, error)
 }
 type Service struct {
 	DB        *sql.DB
@@ -111,6 +146,7 @@ type Snapshot struct {
 	Job        Job     `json:"job"`
 	Profile    Profile `json:"profile"`
 	SourceHash string  `json:"sourceHash"`
+	AudioHash  string  `json:"audioHash,omitempty"`
 	PDFHash    string  `json:"pdfHash"`
 	CoverHash  string  `json:"coverHash"`
 }
@@ -165,10 +201,13 @@ func (s *Service) lock(ctx context.Context, id string) (func(), error) {
 	}, nil
 }
 func (s *Service) editable(ctx context.Context, id string) error {
+	if e := s.notDeleted(ctx, id); e != nil {
+		return e
+	}
 	var pending bool
 	e := s.DB.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM publishing.reviews WHERE title_id=$1 AND status='pending')`, id).Scan(&pending)
 	if e == nil && pending {
-		return product.Fail(409, "under_review", "This title is under review. Wait for a decision before editing.")
+		return product.Fail(409, "under_review", "This title is under review. Withdraw the submission to edit it, or wait for a decision.")
 	}
 	return e
 }
@@ -176,6 +215,9 @@ func (s *Service) View(ctx context.Context, id, owner string) (TitleView, error)
 	d, e := s.Catalog.Get(ctx, id, owner)
 	v := TitleView{Draft: d}
 	if e != nil {
+		return v, e
+	}
+	if e = s.notDeleted(ctx, id); e != nil {
 		return v, e
 	}
 	if d.JobID != "" {
@@ -217,12 +259,27 @@ func (s *Service) Save(ctx context.Context, owner string, d Draft) (Draft, error
 		return d, e
 	}
 	defer unlock()
-	if e = s.editable(ctx, d.ID); e != nil {
-		return d, e
-	}
 	old, e := s.Catalog.Get(ctx, d.ID, owner)
 	if e != nil {
 		return d, e
+	}
+	if e = s.editable(ctx, d.ID); e != nil {
+		return d, e
+	}
+	if old.Version != d.Version {
+		return d, product.Fail(409, "stale_version", "This content changed. Reload before saving.")
+	}
+	if d.Name != old.Name || d.Author != old.Author {
+		return d, product.Fail(422, "shared_title_metadata", "Update shared name and authors through title details.")
+	}
+	if old.Language != d.Language {
+		pubs, e := s.publications(ctx, `WHERE title_id=$1 AND state IN('published','suspended')`, d.ID)
+		if e != nil {
+			return d, e
+		}
+		if len(pubs) > 0 {
+			return d, product.Fail(422, "published_language", "Add a new content version for another language. A published version's language cannot change.")
+		}
 	}
 	if old.Name != d.Name || old.Author != d.Author || old.Language != d.Language || old.Description != d.Description {
 		old.JobID = ""
@@ -244,11 +301,11 @@ func (s *Service) Upload(ctx context.Context, id, owner, filename, kind string, 
 		return TitleView{}, e
 	}
 	defer unlock()
-	if e = s.editable(ctx, id); e != nil {
-		return TitleView{}, e
-	}
 	d, e := s.Catalog.Get(ctx, id, owner)
 	if e != nil {
+		return TitleView{}, e
+	}
+	if e = s.editable(ctx, id); e != nil {
 		return TitleView{}, e
 	}
 	if d.Version != version {
@@ -257,6 +314,13 @@ func (s *Service) Upload(ctx context.Context, id, owner, filename, kind string, 
 	if kind != "cover" && kind != "manuscript" {
 		return TitleView{}, product.Fail(422, "invalid_upload", "Choose manuscript or cover.")
 	}
+	if kind == "manuscript" {
+		ext := strings.ToLower(path.Ext(filename))
+		audio := d.ContentType == "audiobook"
+		if audio && ext != ".mp3" && ext != ".m4b" || !audio && ext != ".pdf" && ext != ".epub" {
+			return TitleView{}, product.Fail(422, "unsupported_format", "Upload PDF or EPUB for ebooks; MP3 or M4B for audiobooks.")
+		}
+	}
 	asset, e := s.Media.Upload(ctx, owner, filename, kind, data)
 	if e != nil {
 		return TitleView{}, e
@@ -264,7 +328,7 @@ func (s *Service) Upload(ctx context.Context, id, owner, filename, kind string, 
 	if kind == "cover" {
 		d.CoverID = asset
 	} else {
-		j, e := s.Media.Queue(ctx, owner, asset, Input{Title: d.Name, Author: d.Author, Language: d.Language, BookID: d.DeliveryID, Description: d.Description})
+		j, e := s.Media.Queue(ctx, owner, asset, Input{ContentType: d.ContentType, Title: d.Name, Author: d.Author, Language: d.Language, BookID: d.DeliveryID, Description: d.Description})
 		if e != nil {
 			return TitleView{}, e
 		}
@@ -291,6 +355,10 @@ func (s *Service) Ready(ctx context.Context, id, owner string) (Readiness, Snaps
 		r.Issues = append(r.Issues, "Complete your public creator profile.")
 	}
 	d := v.Draft
+	if d.ContentType == "audiobook" {
+		r.AgreementVersion = AudioAgreementVersion
+		r.AgreementText = AudioAgreementText
+	}
 	if strings.TrimSpace(d.Name) == "" || strings.TrimSpace(d.Author) == "" || strings.TrimSpace(d.Description) == "" || d.EditionLabel == "" {
 		r.Issues = append(r.Issues, "Provide title, author credit, description and edition label.")
 	}
@@ -308,11 +376,19 @@ func (s *Service) Ready(ctx context.Context, id, owner string) (Readiness, Snaps
 	} else {
 		snapshot.Job = *v.Job
 		r.Warnings = v.Job.Report.Warnings
-		a, e := s.Media.Asset(ctx, v.Job.PDFID, owner)
+		previewID := v.Job.PDFID
+		if d.ContentType == "audiobook" {
+			previewID = v.Job.AudioID
+		}
+		a, e := s.Media.Asset(ctx, previewID, owner)
 		if e != nil {
 			return r, snapshot, e
 		}
-		snapshot.PDFHash = a.SHA
+		if d.ContentType == "audiobook" {
+			snapshot.AudioHash = a.SHA
+		} else {
+			snapshot.PDFHash = a.SHA
+		}
 		r.PreviewHash = a.SHA
 		a, e = s.Media.Asset(ctx, v.Job.SourceID, owner)
 		if e != nil {
@@ -352,17 +428,17 @@ func (s *Service) Submit(ctx context.Context, id, owner string, in Submission) (
 	if !r.Ready {
 		return Review{}, product.Fail(422, "not_ready", strings.Join(r.Issues, " "))
 	}
-	if in.AgreementVersion != AgreementVersion || in.PreviewHash != r.PreviewHash || !in.RightsConfirmed || !in.PreviewConfirmed || in.Offer != "free" {
+	if in.AgreementVersion != r.AgreementVersion || in.PreviewHash != r.PreviewHash || !in.RightsConfirmed || !in.PreviewConfirmed || in.Offer != "free" {
 		return Review{}, product.Fail(422, "invalid_submission", "Accept the current free distribution terms, confirm your rights and review the exact preview. Only free offers are enabled.")
 	}
-	rights, e := s.Rights.Declare(ctx, owner, snapshot.Draft.DeliveryID, snapshot.Draft.Language, snapshot.SourceHash)
+	rights, e := s.Rights.Declare(ctx, owner, snapshot.Draft.DeliveryID, snapshot.Draft.Language, snapshot.SourceHash, r.AgreementVersion)
 	if e != nil {
 		return Review{}, e
 	}
 	idReview := product.ID()
 	b, _ := json.Marshal(snapshot)
-	hash := fmt.Sprintf("%x", sha256.Sum256([]byte(AgreementText)))
-	_, e = s.DB.ExecContext(ctx, `INSERT INTO publishing.reviews(id,title_id,owner_id,snapshot,rights_id,agreement_version,agreement_hash,preview_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, idReview, id, owner, b, rights, AgreementVersion, hash, r.PreviewHash)
+	hash := fmt.Sprintf("%x", sha256.Sum256([]byte(r.AgreementText)))
+	_, e = s.DB.ExecContext(ctx, `INSERT INTO publishing.reviews(id,title_id,owner_id,snapshot,rights_id,agreement_version,agreement_hash,preview_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, idReview, id, owner, b, rights, r.AgreementVersion, hash, r.PreviewHash)
 	if e != nil {
 		return Review{}, e
 	}

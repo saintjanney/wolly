@@ -3,9 +3,11 @@ import { PDFDocument, PDFName, PDFDict, PDFArray } from 'pdf-lib';
 import JSZip from 'jszip';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import path from 'node:path';
+import {importAudio} from './audio';
 import { convertManuscript } from './convert';
 import { sanitizeHtml, toPlainText } from './book-html';
 import { buildPdf } from './pdf';
+import {buildEpub} from './epub';
 import { mintProvenance } from './provenance';
 import type { BookImage } from './ingest';
 import type { Chapter } from './epub';
@@ -87,13 +89,15 @@ async function importEpub(data: Buffer, request: Request) {
         }
         catch { /* Remote resources are omitted. */ } return `src=${quote}${replacement}${quote}`; }));
         const nodes = sanitizeHtml(html);
-        chapters.push({ title: `Chapter ${chapters.length + 1}`, nodes });
+        const heading=nodes.find(n=>['h1','h2','h3'].includes(n.tag));
+ chapters.push({ title: heading?toPlainText([heading]):`Chapter ${chapters.length + 1}`, nodes });
     }
     const text = chapters.map(c => toPlainText(c.nodes.filter((n): n is Exclude<typeof n, string> => typeof n !== 'string'))).join(' ');
     if (!text.trim())
         throw new Error('The EPUB has no readable text. Fixed-layout or image-only EPUBs need a PDF upload.');
-    const pressed = await buildPdf({ title: request.title, author: request.author, chapters, images, provenance: mintProvenance({ bookId: request.bookId, title: request.title, author: request.author }) });
-    return { pdf: pressed.pdf, epub: Buffer.alloc(0), report: { pageCount: pressed.pageCount, wordCount: text.trim().split(/\s+/).length, chapterCount: chapters.length, sourceFormat: 'epub', warnings: ['EPUB imported in spine order into the Web Reader PDF. Original typography, CSS, navigation, interactive elements and unsupported images may differ. Review the entire preview before submitting. The original EPUB is preserved privately.'] } };
+    const provenance=mintProvenance({bookId:request.bookId,title:request.title,author:request.author});
+ const [pressed,epub]=await Promise.all([buildPdf({title:request.title,author:request.author,chapters,images,provenance}),buildEpub({title:request.title,author:request.author,language:request.language||'en',description:request.description,chapters,images,cover:null,provenance})]);
+    return { pdf: pressed.pdf, epub, report: { pageCount: pressed.pageCount, wordCount: text.trim().split(/\s+/).length, chapterCount: chapters.length, sourceFormat: 'epub', warnings: ['EPUB imported in spine order into safe reflowable EPUB and PDF editions. Original typography, CSS, interactive elements and unsupported images may differ. Review the entire preview before submitting. The original EPUB is preserved privately.'] } };
 }
 async function importPdf(data: Buffer) {
     const pdf = await PDFDocument.load(data, { ignoreEncryption: false, throwOnInvalidObject: true });
@@ -125,6 +129,7 @@ async function importPdf(data: Buffer) {
     return { pdf: Buffer.from(await clean.save()), epub: Buffer.alloc(0), report: { pageCount: clean.getPageCount(), wordCount: 0, chapterCount: 0, sourceFormat: 'pdf', warnings: ['PDF page layout is preserved. Interactive annotations and links are removed. EPUB is not generated from PDF. Review accessibility and all pages before submitting.'] } };
 }
 interface Request {
+    contentType?: string;
     bookId: string;
     title: string;
     author: string;
@@ -139,7 +144,7 @@ async function main() { const chunks: Buffer[] = []; let size = 0; for await (co
         throw new Error('Input too large.');
     chunks.push(Buffer.from(chunk));
 } const r = JSON.parse(Buffer.concat(chunks).toString('utf8')) as Request; const data = Buffer.from(r.data, 'base64'); if (!data.length || data.length > 50 * 1024 * 1024)
-    throw new Error('Manuscripts must be non-empty and at most 50 MiB.'); const ext = path.extname(r.filename).toLowerCase(); let result; if (ext === '.pdf')
+    throw new Error('Manuscripts must be non-empty and at most 50 MiB.'); const ext = path.extname(r.filename).toLowerCase(); let result; if (ext === '.mp3'||ext === '.m4b'){if(r.contentType!=="audiobook")throw new Error('Unexpected audio input.');process.stdout.write(JSON.stringify(await importAudio(data,ext)));return;} if(r.contentType==="audiobook")throw new Error('Expected MP3 or M4B.'); if (ext === '.pdf')
     result = await importPdf(data);
 else if (ext === '.epub')
     result = await importEpub(data, r);

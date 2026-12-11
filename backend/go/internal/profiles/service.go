@@ -36,7 +36,12 @@ func (s Service) Save(ctx context.Context, owner string, p Profile) (Profile, er
 	if p.DisplayName == "" || len(p.DisplayName) > 200 || len(p.Bio) > 3000 {
 		return p, product.Fail(422, "invalid_profile", "Enter a public creator name (up to 200 bytes) and biography (up to 3000 bytes).")
 	}
-	e := s.DB.QueryRowContext(ctx, `INSERT INTO profiles.creators(owner_id,display_name,bio,version) SELECT $1,$2,$3,1 WHERE $4=0 ON CONFLICT(owner_id) DO UPDATE SET display_name=$2,bio=$3,version=profiles.creators.version+1 WHERE profiles.creators.version=$4 RETURNING version`, owner, p.DisplayName, p.Bio, p.Version).Scan(&p.Version)
+	var e error
+	if p.Version == 0 {
+		e = s.DB.QueryRowContext(ctx, `INSERT INTO profiles.creators(owner_id,display_name,bio,version) VALUES($1,$2,$3,1) ON CONFLICT DO NOTHING RETURNING version`, owner, p.DisplayName, p.Bio).Scan(&p.Version)
+	} else {
+		e = s.DB.QueryRowContext(ctx, `UPDATE profiles.creators SET display_name=$2,bio=$3,version=version+1 WHERE owner_id=$1 AND version=$4 RETURNING version`, owner, p.DisplayName, p.Bio, p.Version).Scan(&p.Version)
+	}
 	if e == sql.ErrNoRows {
 		e = product.Fail(409, "stale_version", "The creator profile changed. Reload it before saving.")
 	}
