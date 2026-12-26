@@ -564,3 +564,88 @@ class PublishingWorkDelete {
 
   Map<String,dynamic> toJson() => {'token': token, 'confirmation': confirmation};
 }
+
+class FolioSummary {
+  final String storyDate;
+  final String audience;
+  final String title;
+  final List<String> themes;
+  final int readingMinutes;
+  final int likeCount;
+
+  const FolioSummary({required this.storyDate, required this.audience, required this.title, required this.themes, required this.readingMinutes, required this.likeCount});
+
+  factory FolioSummary.fromJson(Map<String,dynamic> json) => FolioSummary(storyDate: _string(_get(json, 'storyDate')), audience: _string(_get(json, 'audience')), title: _string(_get(json, 'title')), themes: _list(_get(json, 'themes')).map((item) => _string(item)).toList(), readingMinutes: _integer(_get(json, 'readingMinutes')), likeCount: _integer(_get(json, 'likeCount')));
+
+  Map<String,dynamic> toJson() => {'storyDate': storyDate, 'audience': audience, 'title': title, 'themes': themes.map((item) => item).toList(), 'readingMinutes': readingMinutes, 'likeCount': likeCount};
+}
+
+class FolioStory {
+  final String storyDate;
+  final String audience;
+  final String title;
+  final List<String> themes;
+  final int readingMinutes;
+  final int likeCount;
+  final String body;
+  final List<String> sourceNames;
+  final int wordCount;
+
+  const FolioStory({required this.storyDate, required this.audience, required this.title, required this.themes, required this.readingMinutes, required this.likeCount, required this.body, required this.sourceNames, required this.wordCount});
+
+  factory FolioStory.fromJson(Map<String,dynamic> json) => FolioStory(storyDate: _string(_get(json, 'storyDate')), audience: _string(_get(json, 'audience')), title: _string(_get(json, 'title')), themes: _list(_get(json, 'themes')).map((item) => _string(item)).toList(), readingMinutes: _integer(_get(json, 'readingMinutes')), likeCount: _integer(_get(json, 'likeCount')), body: _string(_get(json, 'body')), sourceNames: _list(_get(json, 'sourceNames')).map((item) => _string(item)).toList(), wordCount: _integer(_get(json, 'wordCount')));
+
+  Map<String,dynamic> toJson() => {'storyDate': storyDate, 'audience': audience, 'title': title, 'themes': themes.map((item) => item).toList(), 'readingMinutes': readingMinutes, 'likeCount': likeCount, 'body': body, 'sourceNames': sourceNames.map((item) => item).toList(), 'wordCount': wordCount};
+}
+
+class FolioLike {
+  final String storyDate;
+  final String audience;
+  final String visitor;
+
+  const FolioLike({required this.storyDate, required this.audience, required this.visitor});
+
+  factory FolioLike.fromJson(Map<String,dynamic> json) => FolioLike(storyDate: _string(_get(json, 'storyDate')), audience: _string(_get(json, 'audience')), visitor: _string(_get(json, 'visitor')));
+
+  Map<String,dynamic> toJson() => {'storyDate': storyDate, 'audience': audience, 'visitor': visitor};
+}
+
+class FolioLikeCount {
+  final int likeCount;
+
+  const FolioLikeCount({required this.likeCount});
+
+  factory FolioLikeCount.fromJson(Map<String,dynamic> json) => FolioLikeCount(likeCount: _integer(_get(json, 'likeCount')));
+
+  Map<String,dynamic> toJson() => {'likeCount': likeCount};
+}
+
+class FolioStoryEnvelope {
+  final List<FolioStory> data;
+
+  const FolioStoryEnvelope({required this.data});
+
+  factory FolioStoryEnvelope.fromJson(Map<String,dynamic> json) => FolioStoryEnvelope(data: _list(_get(json, 'data')).map((item) => FolioStory.fromJson(_object(item))).toList());
+
+  Map<String,dynamic> toJson() => {'data': data.map((item) => item.toJson()).toList()};
+}
+
+class FolioSummaryEnvelope {
+  final List<FolioSummary> data;
+
+  const FolioSummaryEnvelope({required this.data});
+
+  factory FolioSummaryEnvelope.fromJson(Map<String,dynamic> json) => FolioSummaryEnvelope(data: _list(_get(json, 'data')).map((item) => FolioSummary.fromJson(_object(item))).toList());
+
+  Map<String,dynamic> toJson() => {'data': data.map((item) => item.toJson()).toList()};
+}
+
+class FolioLikeCountEnvelope {
+  final FolioLikeCount data;
+
+  const FolioLikeCountEnvelope({required this.data});
+
+  factory FolioLikeCountEnvelope.fromJson(Map<String,dynamic> json) => FolioLikeCountEnvelope(data: FolioLikeCount.fromJson(_object(_get(json, 'data'))));
+
+  Map<String,dynamic> toJson() => {'data': data.toJson()};
+}

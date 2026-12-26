@@ -1,0 +1,14 @@
+{
+  "name": "@wolly/folio-processor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test '**/*.test.ts'",
+    "typecheck": "tsc --noEmit --allowImportingTsExtensions --module nodenext --target es2023 --skipLibCheck --strict process.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "^5"
+  }
+}

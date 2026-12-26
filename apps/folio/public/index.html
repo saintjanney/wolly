@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>folio</title>
+<meta name="description" content="Three short stories each morning, written from the previous day's Ghanaian news: one for children, one for teenagers, one for adults. Fiction: no real people or organisations are depicted.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='14'>&#9998;</text></svg>">
+</head>
+<body data-page="latest">
+<div class="wrap">
+  <header class="masthead">
+    <a class="wordmark" href="/">folio</a>
+    <nav><a href="/archive">Archive</a></nav>
+  </header>
+  <main>
+    <div class="state" data-state="loading">Loading…</div>
+
+    <div data-state="story" hidden>
+      <nav class="editions" data-editions aria-label="Choose an edition"></nav>
+
+      <article>
+        <p class="dateline">
+          <span data-dateline></span>
+          <span class="sep" aria-hidden="true">·</span>
+          <span data-readtime></span>
+        </p>
+        <h1 data-title></h1>
+        <div class="story" data-body></div>
+        <ul class="themes" data-themes></ul>
+
+        <div class="reactions">
+          <button type="button" class="like" data-like aria-pressed="false">
+            <span class="heart" aria-hidden="true">♥</span>
+            <span data-likecount>0</span>
+            <span class="visually-hidden">likes</span>
+          </button>
+        </div>
+
+        <p class="sources" data-sources></p>
+        <p class="notice" data-notice></p>
+      </article>
+    </div>
+
+    <div class="state" data-state="empty" hidden>
+      No story for this date yet. New editions are written each morning between 05:40 and 06:00 GMT.
+      <a href="/archive">Browse the archive</a>.
+    </div>
+
+    <div class="state" data-state="error" hidden>
+      Could not load the story. <span class="message"></span>
+    </div>
+  </main>
+</div>
+<script src="/assets/app.js"></script>
+</body>
+</html>

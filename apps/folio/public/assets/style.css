@@ -1,0 +1,308 @@
+/* folio. A prose product, so the typography is the design.
+   No webfonts: they cost a round trip and the system serifs are good. */
+
+:root {
+  --measure: 34rem;
+  --paper: #fbf9f5;
+  --ink: #23201c;
+  --ink-soft: #5c564e;
+  --ink-faint: #8a8279;
+  --rule: #e3ddd2;
+  --accent: #7a5c3e;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --sans: ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #16151a;
+    --ink: #e6e1d9;
+    --ink-soft: #a9a299;
+    --ink-faint: #7d766d;
+    --rule: #2e2c33;
+    --accent: #c9a373;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.1875rem;
+  line-height: 1.65;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 3rem 1.5rem 5rem;
+}
+
+/* Masthead ---------------------------------------------------------------- */
+
+.masthead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  margin-bottom: 3rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.masthead a { text-decoration: none; }
+
+.wordmark {
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.masthead nav {
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+}
+
+.masthead nav a { color: var(--ink-soft); }
+.masthead nav a:hover { color: var(--accent); }
+
+/* Edition switcher --------------------------------------------------------- */
+
+.editions {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 2.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.editions button {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 0.5rem 0.85rem;
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+
+.editions button:hover { color: var(--ink); }
+
+.editions button[aria-selected="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.editions button[disabled] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Story ------------------------------------------------------------------- */
+
+.dateline .sep { margin: 0 0.5rem; opacity: 0.5; }
+
+.dateline {
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 0.75rem;
+}
+
+h1 {
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 0 0 2.5rem;
+  text-wrap: balance;
+}
+
+.story p {
+  margin: 0 0 1.4em;
+  hanging-punctuation: first last;
+}
+
+/* A drop-cap-ish opening, without the fragile float. */
+.story p:first-of-type::first-line {
+  font-variant-caps: small-caps;
+  letter-spacing: 0.02em;
+}
+
+.themes {
+  margin: 3rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.themes li {
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+}
+
+/* Likes and attribution ---------------------------------------------------- */
+
+.reactions { margin-top: 2.5rem; }
+
+.like {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.like:hover { border-color: var(--accent); color: var(--ink); }
+
+.like .heart { font-size: 0.9rem; line-height: 1; opacity: 0.55; }
+
+.like[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.like[aria-pressed="true"] .heart { color: var(--accent); opacity: 1; }
+
+.like[disabled] { cursor: default; }
+
+.sources {
+  margin: 1.75rem 0 0;
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--ink-faint);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The fiction notice. Required by PRD §10 and load-bearing: without it a
+   reader could take an invented scene for reportage. */
+.notice {
+  margin-top: 3.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--ink-faint);
+}
+
+/* Archive ----------------------------------------------------------------- */
+
+.archive-day { margin-bottom: 2.5rem; }
+
+.archive-day > .entry-date {
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 0.25rem;
+}
+
+.archive { list-style: none; margin: 0; padding: 0; }
+
+.archive li { border-bottom: 1px solid var(--rule); }
+
+.archive a {
+  display: block;
+  padding: 1.15rem 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.archive a:hover .entry-title { color: var(--accent); }
+
+.entry-date {
+  display: block;
+  font-family: var(--sans);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 0.2rem;
+}
+
+.entry-title {
+  display: block;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.entry-themes {
+  display: block;
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  margin-top: 0.3rem;
+}
+
+.entry-meta {
+  display: inline-block;
+  font-family: var(--sans);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-right: 0.6rem;
+}
+
+/* States ------------------------------------------------------------------ */
+
+.state {
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+  padding: 2rem 0;
+}
+
+.state a { color: var(--accent); }
+
+[hidden] { display: none !important; }
+
+@media (max-width: 30rem) {
+  .wrap { padding: 2rem 1.25rem 4rem; }
+  body { font-size: 1.125rem; }
+}
+
+@media print {
+  body { background: #fff; color: #000; }
+  .masthead nav, .themes { display: none; }
+}

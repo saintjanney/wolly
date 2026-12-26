@@ -53,7 +53,7 @@ bool _boolean(Object? v) { if (v is bool) return v; throw const FormatException(
 Object? _get(Map<String, dynamic> v, String key) { if (!v.containsKey(key)) throw FormatException('Missing $key'); return v[key]; }
 ''']
 for name,s in spec['components']['schemas'].items():
-    if not name.startswith(('Publishing','Reader')):continue
+    if not name.startswith(('Publishing','Reader','Folio')):continue
     fields=s['properties']
     parts.append('class '+name+' {\n'+''.join('  final '+dart_type(v)+('?' if k not in s.get('required',[]) and not nullable(v) else '')+' '+k+';\n' for k,v in fields.items()))
     parts.append('  const '+name+'({'+', '.join(('required ' if k in s.get('required',[]) else '')+'this.'+k for k in fields)+'});\n')
@@ -65,7 +65,7 @@ if '--check' in sys.argv:
     if not target.exists() or target.read_text()!=mobile:raise SystemExit('Mobile contract types drifted. Run npm run contracts:generate.')
 else:target.write_text(mobile)
 
-wire_schemas={k:v for k,v in spec['components']['schemas'].items() if k.startswith(('Publishing','Reader'))}
+wire_schemas={k:v for k,v in spec['components']['schemas'].items() if k.startswith(('Publishing','Reader','Folio'))}
 wire='// Generated from the executable OpenAPI contract. Do not edit.\nexport const productSchemas = '+json.dumps(wire_schemas,separators=(',',':'))+' as const;\n'
 target=root/'packages/api-client/src/product-schemas.ts'
 if '--check' in sys.argv:

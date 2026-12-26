@@ -6,6 +6,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/saintjanney/wolly/backend/go/internal/accounts"
 	"github.com/saintjanney/wolly/backend/go/internal/app"
+	"github.com/saintjanney/wolly/backend/go/internal/folio"
 	"log"
 	"os"
 	"time"
@@ -29,5 +30,8 @@ func main() {
 	if err = app.MigratePublishing(ctx, db); err != nil {
 		log.Fatal("publishing migration failed: ", err)
 	}
-	log.Print("account and publishing schemas ready")
+	if err = folio.Migrate(ctx, db); err != nil {
+		log.Fatal("folio migration failed: ", err)
+	}
+	log.Print("account, publishing and folio schemas ready")
 }

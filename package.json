@@ -8,7 +8,9 @@
     "apps/blog",
     "apps/storefront",
     "packages/api-client",
-    "services/converter"
+    "services/converter",
+    "apps/folio",
+    "services/folio"
   ],
   "scripts": {
     "dev": "turbo run dev",

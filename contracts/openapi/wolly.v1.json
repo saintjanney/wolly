@@ -7581,6 +7581,171 @@
         },
         "summary": "Add one ebook or audiobook version for a language"
       }
+    },
+    "/folio/stories": {
+      "get": {
+        "operationId": "getFolioStories",
+        "description": "All editions for a UTC date, defaulting to the newest published day.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolioStoryEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Folio unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/folio/archive": {
+      "get": {
+        "operationId": "getFolioArchive",
+        "description": "Newest 400 editions without story bodies.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolioSummaryEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Folio unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/folio/likes": {
+      "post": {
+        "operationId": "likeFolioStory",
+        "description": "Like an edition from the last 90 days once per visitor and return its current count.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolioLikeCountEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid origin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Edition unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Use JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Folio unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FolioLike"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9424,6 +9589,192 @@
           "confirmation": {
             "type": "string",
             "const": "DELETE"
+          }
+        }
+      },
+      "FolioSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "storyDate",
+          "audience",
+          "title",
+          "themes",
+          "readingMinutes",
+          "likeCount"
+        ],
+        "properties": {
+          "storyDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "kids",
+              "teens",
+              "adults"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "themes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "readingMinutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "likeCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "FolioStory": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "storyDate",
+          "audience",
+          "title",
+          "themes",
+          "readingMinutes",
+          "likeCount",
+          "body",
+          "sourceNames",
+          "wordCount"
+        ],
+        "properties": {
+          "storyDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "kids",
+              "teens",
+              "adults"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "themes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "readingMinutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "likeCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "body": {
+            "type": "string"
+          },
+          "sourceNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "wordCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "FolioLike": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "storyDate",
+          "audience",
+          "visitor"
+        ],
+        "properties": {
+          "storyDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "kids",
+              "teens",
+              "adults"
+            ]
+          },
+          "visitor": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 64,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          }
+        }
+      },
+      "FolioLikeCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "likeCount"
+        ],
+        "properties": {
+          "likeCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "FolioStoryEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FolioStory"
+            }
+          }
+        }
+      },
+      "FolioSummaryEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FolioSummary"
+            }
+          }
+        }
+      },
+      "FolioLikeCountEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FolioLikeCount"
           }
         }
       }

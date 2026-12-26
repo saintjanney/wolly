@@ -28,6 +28,9 @@ jobs:
         with:
           go-version-file: backend/go/go.mod
           cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Format
         run: test -z "$(gofmt -l backend/go)"
       - name: Test and vet
@@ -46,6 +49,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run contracts:check
+      - run: npm test -w @wolly/folio -w @wolly/folio-processor
       - run: npm run test --workspace @wolly/api-client
       - run: npm run typecheck
       - run: npm run build

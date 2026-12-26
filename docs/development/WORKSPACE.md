@@ -10,9 +10,11 @@ Implemented structure, 14 November 2026. This is a buildable integration foundat
 | `apps/creator-hub` | Creator/account publishing UX | npm workspace, port 3001 |
 | `apps/backoffice` | Invitation-only platform staff setup, OTP sessions and future operations UX | npm workspace, port 3002 |
 | `apps/blog` | Public channel routes/SSR over canonical title APIs | npm workspace, port 3003 |
+| [`apps/folio`](../../apps/folio/README.md) | Daily fiction, editions, archive and likes | npm workspace, port 3004 |
 | `apps/reader` | Native Flutter reader, separate platform dependency graph | Flutter pub/build/analyze/test |
 | `backend/go/cmd/api` | API process lifecycle | `make api` |
-| `backend/go/cmd/worker` | Worker lifecycle; no jobs enabled yet | `make worker` |
+| `backend/go/cmd/worker` | Publishing conversion and scheduled Folio jobs | `make worker` |
+| `services/folio` | Node.js news adapters, edition prompts and validation invoked by the Go worker | `npm test -w @wolly/folio-processor` |
 | `backend/go/internal/<domain>` | Module-owned rules, use cases, ports, adapters and future tables | `go test ./internal/<domain>/...` once code exists |
 | `backend/go/internal/app` | Explicit in-process composition and HTTP route mounting | Only composition can wire multiple domain implementations |
 | `backend/go/internal/platform` | Small config/HTTP infrastructure; no shared business entities | No domain-to-platform dependency from domain rules |

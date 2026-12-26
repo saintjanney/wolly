@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archive · folio</title>
+<meta name="description" content="Three short stories each morning, written from the previous day's Ghanaian news: one for children, one for teenagers, one for adults. Fiction: no real people or organisations are depicted.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='14'>&#9998;</text></svg>">
+</head>
+<body data-page="archive">
+<div class="wrap">
+  <header class="masthead">
+    <a class="wordmark" href="/">folio</a>
+    <nav><a href="/archive">Archive</a></nav>
+  </header>
+  <main>
+    <h1>Archive</h1>
+    <div class="state" data-state="loading">Loading…</div>
+    <div data-state="archive" hidden><div data-archive></div></div>
+    <div class="state" data-state="empty" hidden>
+      Nothing here yet. The first stories are written each morning between 05:40 and 06:00 GMT.
+    </div>
+    <div class="state" data-state="error" hidden>
+      Could not load the archive. <span class="message"></span>
+    </div>
+  </main>
+</div>
+<script src="/assets/app.js"></script>
+</body>
+</html>

@@ -3,6 +3,7 @@ package app
 
 import (
 	"github.com/saintjanney/wolly/backend/go/internal/accounts"
+	"github.com/saintjanney/wolly/backend/go/internal/folio"
 	"github.com/saintjanney/wolly/backend/go/internal/platform/httpapi"
 	"net/http"
 )
@@ -21,7 +22,11 @@ func HandlerWithAccounts(service *accounts.Service, secureCookies bool) http.Han
 	return HandlerWithPublishing(service, secureCookies, nil)
 }
 func HandlerWithPublishing(service *accounts.Service, secureCookies bool, publishing *PublishingServices) http.Handler {
+	return HandlerWithFolio(service, secureCookies, publishing, nil)
+}
+func HandlerWithFolio(service *accounts.Service, secureCookies bool, publishing *PublishingServices, stories *folio.Service) http.Handler {
 	mux := http.NewServeMux()
+	folio.Mount(mux, stories)
 	MountPublishing(mux, publishing)
 	if service != nil {
 		accounts.Mount(mux, service, secureCookies)
@@ -37,6 +42,7 @@ func HandlerWithPublishing(service *accounts.Service, secureCookies bool, publis
 	})
 	mux.HandleFunc("GET /api/v1/capabilities", func(w http.ResponseWriter, r *http.Request) {
 		modules := []Capability{{ID: "account_registration", Enabled: service != nil}, {ID: "staff_accounts", Enabled: service != nil && service.StaffConfigured()}, {ID: "free_ebook_publishing", Enabled: publishing != nil}}
+		modules = append(modules, Capability{ID: "folio", Enabled: stories != nil})
 		for _, id := range []string{"accounts", "profiles", "catalog", "rights", "publishing", "media", "reading", "commerce", "subscriptions", "channels", "engagement", "notifications", "finance", "operations"} {
 			modules = append(modules, Capability{ID: id, Enabled: false})
 		}
